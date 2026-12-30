@@ -54,6 +54,12 @@ ng e2e
 
 Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
 
+## Google Stitch MCP
+
+The workspace MCP server is configured in `.mcp.json`. Set a user environment variable named `STITCH_API_KEY` to your Google Stitch API key, then restart VS Code so Copilot can read it. Do not put the key in the configuration file or commit it.
+
+In VS Code, open Copilot Chat and start the `stitch` MCP server from the MCP Servers controls. The project-level configuration is enabled by `.vscode/settings.json`.
+
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
