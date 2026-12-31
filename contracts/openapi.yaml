@@ -1,0 +1,964 @@
+openapi: 3.0.3
+info:
+  title: CMC Classroom Edge Functions
+  version: 1.0.0
+  description: |
+    Autenticación, registro y búsqueda de infantes. El usuario debe existir
+    en Supabase Auth antes de iniciar sesión.
+servers:
+  - url: https://{projectRef}.supabase.co/functions/v1
+    variables:
+      projectRef:
+        default: your-project-ref
+        description: Identificador del proyecto Supabase.
+paths:
+  /login:
+    post:
+      summary: Iniciar sesión
+      description: Devuelve los tokens de un usuario existente de Supabase Auth.
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: usuario@example.com
+                password:
+                  type: string
+                  format: password
+                  example: ejemplo-de-contrasena
+      responses:
+        '200':
+          description: Sesión autenticada, sin el objeto user.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [access_token, refresh_token, token_type, expires_in]
+                properties:
+                  access_token:
+                    type: string
+                  refresh_token:
+                    type: string
+                  token_type:
+                    type: string
+                    example: bearer
+                  expires_in:
+                    type: integer
+                    example: 3600
+              example:
+                access_token: ejemplo-access-token
+                refresh_token: ejemplo-refresh-token
+                token_type: bearer
+                expires_in: 3600
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: No se pudo iniciar sesión.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/RateLimit'
+        '500':
+          $ref: '#/components/responses/ConfigurationError'
+        '502':
+          $ref: '#/components/responses/ServiceError'
+  /logout:
+    post:
+      summary: Cerrar sesión
+      description: Revoca únicamente la sesión actual de Supabase Auth.
+      operationId: logout
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Sesión cerrada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Sesión cerrada
+        '401':
+          description: Token de acceso ausente, inválido o expirado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/RateLimit'
+        '500':
+          $ref: '#/components/responses/ConfigurationError'
+        '502':
+          $ref: '#/components/responses/ServiceError'
+  /create-child-with-contact:
+    post:
+      summary: Registrar un niño y sus contactos
+      description: |
+        Crea el niño y asocia de uno a diez contactos, nuevos o existentes, en
+        una sola transacción. El formato anterior con campos planos de contacto ya
+        no se admite.
+        Envía en Bearer Auth el access_token obtenido de /login.
+        Cada identificador de parentesco debe existir en relationship_types.
+        Los nombres y apellidos adicionales son opcionales: pueden omitirse
+        o enviarse como null cuando no correspondan.
+        El teléfono es opcional y, si se envía, debe ser único entre los
+        contactos del mismo infante; puede repetirse para contactos asociados
+        a infantes distintos. En una misma solicitud también se rechazan
+        contactos con el mismo primer nombre, primer apellido y teléfono,
+        ignorando mayúsculas en los nombres y espacios en los extremos. Se
+        respetan las tildes y los espacios internos. Se reutiliza una
+        coincidencia existente sin modificarla; si hay varias coincidencias,
+        se devuelve 409 y no se guarda ningún registro.
+        Si falla la comunicación, confirma si se creó el registro antes de
+        reintentar: la operación podría haberse completado sin recibir respuesta.
+      operationId: createChildWithContact
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateChildWithContact'
+            examples:
+              conOpcionales:
+                summary: Varios contactos y campos opcionales
+                value:
+                  childFirstName: José
+                  childMiddleName: Ángel
+                  childLastName: Muñoz
+                  childSecondLastName: Pérez
+                  childBirthDate: '2020-01-01'
+                  contacts:
+                    - firstName: María
+                      middleName: Elena
+                      lastName: Peña
+                      secondLastName: López
+                      phone: '987654321'
+                      relationshipTypeId: 1
+                    - firstName: Juan
+                      middleName: null
+                      lastName: Muñoz
+                      secondLastName: null
+                      phone: '123456789'
+                      relationshipTypeId: 2
+              soloObligatorios:
+                summary: Solo campos obligatorios
+                value:
+                  childFirstName: José
+                  childLastName: Muñoz
+                  childBirthDate: '2020-01-01'
+                  contacts:
+                    - firstName: María
+                      lastName: Peña
+                      phone: '123456789'
+                      relationshipTypeId: 1
+      responses:
+        '200':
+          description: Niño creado y contactos asociados; los ID conservan el orden recibido.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [child_id, contact_ids]
+                properties:
+                  child_id:
+                    type: string
+                    format: uuid
+                  contact_ids:
+                    type: array
+                    minItems: 1
+                    maxItems: 10
+                    items:
+                      type: string
+                      format: uuid
+              examples:
+                variosContactos:
+                  summary: Infante con dos contactos, en el orden enviado
+                  value:
+                    child_id: 00000000-0000-0000-0000-000000000101
+                    contact_ids:
+                      - 00000000-0000-0000-0000-000000000201
+                      - 00000000-0000-0000-0000-000000000202
+                unContacto:
+                  summary: Infante con un contacto
+                  value:
+                    child_id: 00000000-0000-0000-0000-000000000101
+                    contact_ids:
+                      - 00000000-0000-0000-0000-000000000201
+        '400':
+          description: Solicitud inválida o contactos duplicados en el mismo arreglo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: La solicitud contiene contactos duplicados
+        '401':
+          description: Token ausente, inválido o expirado. La respuesta puede proceder del gateway de Supabase.
+        '403':
+          description: El usuario no tiene permisos para ejecutar la RPC.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          description: |
+            El infante ya existe, un teléfono ya está asociado a otro contacto
+            del infante, hay varios contactos coincidentes o los datos
+            incumplen otra restricción, por ejemplo, un parentesco inexistente. Se considera
+            duplicado el mismo primer nombre, primer apellido y fecha de
+            nacimiento, ignorando mayúsculas y espacios en los extremos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: El infante ya existe
+        '429':
+          $ref: '#/components/responses/RateLimit'
+        '500':
+          $ref: '#/components/responses/ConfigurationError'
+        '502':
+          $ref: '#/components/responses/ServiceError'
+  /create-contact:
+    post:
+      summary: Crear o asociar un contacto a un infante existente
+      description: |
+        El teléfono es opcional y, si se envía, debe ser único entre los
+        contactos del mismo infante; puede repetirse para contactos asociados
+        a infantes distintos. Cuando se proporciona, busca un contacto por
+        primer nombre, primer apellido y teléfono, ignorando mayúsculas en los
+        nombres y espacios extremos; se respetan las tildes y los espacios
+        internos. Si existe uno, lo asocia sin modificar sus datos; si no
+        existe, lo crea y asocia en una transacción.
+        Si ya está asociado, devuelve su ID sin cambiar el parentesco.
+        Si hay varios contactos coincidentes, devuelve un error de ambigüedad.
+        Esta lógica se aplica a este servicio, no a otras escrituras.
+        Si falla la comunicación, confirma si se creó el registro antes de
+        reintentar: la operación podría haberse completado sin recibir respuesta.
+      operationId: createContact
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: apikey
+          in: header
+          required: false
+          description: Clave pública del proyecto (anon o publishable) si el gateway la requiere.
+          schema:
+            type: string
+          example: clave-publica-del-proyecto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateContactForChild'
+            example:
+              childId: 00000000-0000-0000-0000-000000000101
+              firstName: María
+              middleName: Elena
+              lastName: Peña
+              secondLastName: López
+              phone: '123456789'
+              relationshipTypeId: 1
+      responses:
+        '200':
+          description: Contacto creado o reutilizado y asociado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [contact_id]
+                properties:
+                  contact_id:
+                    type: string
+                    format: uuid
+              example:
+                contact_id: 00000000-0000-0000-0000-000000000201
+        '400':
+          description: Solicitud inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: childId debe ser un UUID válido
+        '401':
+          description: Token ausente, inválido o expirado; el gateway puede devolver su propio formato de error.
+        '403':
+          description: El usuario no tiene permisos para registrar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          description: El infante o parentesco no existe, el teléfono ya pertenece a otro contacto del infante, o hay varios contactos coincidentes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                infanteInexistente:
+                  summary: Infante inexistente
+                  value:
+                    error: El infante no existe
+                contactosAmbiguos:
+                  summary: Varios contactos coincidentes
+                  value:
+                    error: Hay varios contactos con los mismos datos
+                telefonoDuplicado:
+                  summary: Teléfono ya asociado al infante
+                  value:
+                    error: El teléfono ya está asociado a otro contacto del infante
+        '429':
+          $ref: '#/components/responses/RateLimit'
+        '500':
+          $ref: '#/components/responses/ConfigurationError'
+        '502':
+          $ref: '#/components/responses/ServiceError'
+  /search-children:
+    get:
+      summary: Buscar infantes
+      description: |
+        Recibe exactamente uno de search o searchId. Con search, busca
+        coincidencias parciales en nombres y apellidos, sin distinguir
+        mayúsculas ni tildes, y devuelve una página. Con searchId, busca por
+        UUID y devuelve directamente un único objeto, o 404 si no existe.
+        En este modo limit y offset se ignoran, aun si son inválidos o repetidos.
+        Devuelve todos los contactos de cada infante y la
+        edad calculada con la fecha actual en America/Panama. El campo inClass
+        refleja el valor del registro creado hoy en esa zona horaria; si no hay
+        registro, es false. checked_out_at no modifica este valor.
+        deliveryContactId identifica el contacto que entregó al infante hoy;
+        es null si no hay asistencia de hoy o falta en un registro histórico.
+        El frontend configura el tamaño de página con limit. Si hasMore es
+        true, puede solicitar la siguiente página con offset igual al offset
+        actual más la cantidad de resultados recibidos.
+      operationId: searchChildren
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Alternativo a searchId; al menos tres caracteres después de normalizar tildes y espacios en los extremos.
+          schema:
+            type: string
+            minLength: 3
+          example: Sofia
+        - name: searchId
+          in: query
+          required: false
+          description: UUID del infante; alternativo a search.
+          schema:
+            type: string
+            format: uuid
+          example: 00000000-0000-0000-0000-000000000101
+        - name: limit
+          in: query
+          required: false
+          description: Obligatorio con search; cantidad máxima por página. Ignorado con searchId.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10
+          example: 1
+        - name: offset
+          in: query
+          required: false
+          description: Cantidad de coincidencias omitidas con search. Ignorado con searchId.
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 2147483647
+            default: 0
+          example: 0
+      responses:
+        '200':
+          description: Página de coincidencias con search, u objeto del infante con searchId.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ChildSearchResult'
+                  - $ref: '#/components/schemas/ChildSearchItem'
+              example:
+                data:
+                  - id: 00000000-0000-0000-0000-000000000101
+                    firstName: Sofía
+                    middleName: Valentina
+                    lastName: Morales
+                    secondLastName: Mendoza
+                    age: 2
+                    inClass: true
+                    deliveryContactId: 00000000-0000-0000-0000-000000000201
+                    contacts:
+                      - id: 00000000-0000-0000-0000-000000000201
+                        firstName: Carla
+                        middleName: null
+                        lastName: Mendoza
+                        secondLastName: null
+                        phone: '999888777'
+                        relationship:
+                          id: 1
+                          name: madre
+                      - id: 00000000-0000-0000-0000-000000000202
+                        firstName: Andrés
+                        middleName: null
+                        lastName: Morales
+                        secondLastName: null
+                        phone: '999888777'
+                        relationship:
+                          id: 2
+                          name: padre
+                total: 2
+                limit: 1
+                offset: 0
+                hasMore: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Token ausente, inválido o expirado; el gateway puede devolver su propio formato de error.
+        '403':
+          description: El usuario no tiene permisos para ejecutar la búsqueda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No existe un infante con el searchId indicado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/RateLimit'
+        '500':
+          $ref: '#/components/responses/ConfigurationError'
+        '502':
+          $ref: '#/components/responses/ServiceError'
+  /save-attendance:
+    put:
+      summary: Registrar la entrada o salida de un infante
+      description: |
+        Usa la fecha actual de America/Panama. El código no puede repetirse el
+        mismo día (sin distinguir mayúsculas). La salida exige el código de la
+        entrada y el ID de un contacto asociado al infante; guarda ese contacto
+        en pickupContactId, pone inClass en false y guarda checkedOutAt.
+      operationId: saveAttendance
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/CheckIn'
+                - $ref: '#/components/schemas/CheckOut'
+            examples:
+              checkIn:
+                value:
+                  action: checkIn
+                  childId: 00000000-0000-0000-0000-000000000101
+                  attendanceCode: A12
+                  deliveryContactId: 00000000-0000-0000-0000-000000000201
+              checkOut:
+                value:
+                  action: checkOut
+                  childId: 00000000-0000-0000-0000-000000000101
+                  attendanceCode: A12
+                  pickupContactId: 00000000-0000-0000-0000-000000000201
+      responses:
+        '200':
+          description: Asistencia guardada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attendance'
+        '400':
+          description: Solicitud inválida o contacto de retiro no asociado al infante.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Token ausente, inválido o expirado.
+        '403':
+          description: El usuario no tiene permisos para registrar asistencia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: El infante no existe o no tiene entrada registrada hoy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          description: Entrada repetida, código en uso o incorrecto, o salida ya registrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimit'
+        '500':
+          $ref: '#/components/responses/ConfigurationError'
+        '502':
+          $ref: '#/components/responses/ServiceError'
+  /daily-attendance:
+    get:
+      summary: Listar los infantes que asistieron en una fecha
+      description: |
+        Ordena por lastName, secondLastName y firstName. No devuelve el código
+        de asistencia.
+      operationId: getDailyAttendance
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date
+          in: query
+          required: true
+          description: Fecha de class_date (YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+          example: '2026-12-28'
+      responses:
+        '200':
+          description: Asistencia de la fecha; data está vacío si no hay registros.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyAttendance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Token ausente, inválido o expirado.
+        '403':
+          description: El usuario no tiene permisos para consultar la asistencia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/RateLimit'
+        '500':
+          $ref: '#/components/responses/ConfigurationError'
+        '502':
+          $ref: '#/components/responses/ServiceError'
+  /relationship-types:
+    get:
+      summary: Listar los parentescos permitidos
+      description: Devuelve los tipos de parentesco disponibles, ordenados por ID.
+      operationId: getRelationshipTypes
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de parentescos; data está vacío si no hay tipos configurados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RelationshipTypes'
+        '401':
+          description: Token ausente, inválido o expirado.
+        '403':
+          description: El usuario no tiene permisos para consultar los parentescos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/RateLimit'
+        '500':
+          $ref: '#/components/responses/ConfigurationError'
+        '502':
+          $ref: '#/components/responses/ServiceError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    DailyAttendance:
+      type: object
+      required: [date, data]
+      properties:
+        date:
+          type: string
+          format: date
+        data:
+          type: array
+          items:
+            type: object
+            required: [childId, firstName, middleName, lastName, secondLastName, inClass, createdAt, checkedOutAt]
+            properties:
+              childId:
+                type: string
+                format: uuid
+              firstName:
+                type: string
+              middleName:
+                type: string
+                nullable: true
+              lastName:
+                type: string
+              secondLastName:
+                type: string
+                nullable: true
+              inClass:
+                type: boolean
+              createdAt:
+                type: string
+                format: date-time
+              checkedOutAt:
+                type: string
+                format: date-time
+                nullable: true
+    RelationshipTypes:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id:
+                type: integer
+                minimum: -32768
+                maximum: 32767
+              name:
+                type: string
+    CheckIn:
+      type: object
+      additionalProperties: false
+      required: [action, childId, attendanceCode, deliveryContactId]
+      properties:
+        action:
+          type: string
+          enum: [checkIn]
+        childId:
+          type: string
+          format: uuid
+        attendanceCode:
+          type: string
+          pattern: '^[A-Za-z0-9]{1,8}$'
+        deliveryContactId:
+          type: string
+          format: uuid
+    CheckOut:
+      type: object
+      additionalProperties: false
+      required: [action, childId, attendanceCode, pickupContactId]
+      properties:
+        action:
+          type: string
+          enum: [checkOut]
+        childId:
+          type: string
+          format: uuid
+        attendanceCode:
+          type: string
+          pattern: '^[A-Za-z0-9]{1,8}$'
+        pickupContactId:
+          type: string
+          format: uuid
+          description: Contacto asociado al infante que lo retira.
+    Attendance:
+      type: object
+      required: [childId, classDate, attendanceCode, deliveryContactId, pickupContactId, inClass, createdAt, checkedOutAt]
+      properties:
+        childId:
+          type: string
+          format: uuid
+        classDate:
+          type: string
+          format: date
+        attendanceCode:
+          type: string
+        deliveryContactId:
+          type: string
+          format: uuid
+          nullable: true
+        pickupContactId:
+          type: string
+          format: uuid
+          nullable: true
+        inClass:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        checkedOutAt:
+          type: string
+          format: date-time
+          nullable: true
+    CreateChildWithContact:
+      type: object
+      additionalProperties: false
+      example:
+        childFirstName: José
+        childMiddleName: Ángel
+        childLastName: Muñoz
+        childSecondLastName: Pérez
+        childBirthDate: '2020-01-01'
+        contacts:
+          - firstName: María
+            middleName: Elena
+            lastName: Peña
+            secondLastName: López
+            phone: '987654321'
+            relationshipTypeId: 1
+          - firstName: Juan
+            middleName: null
+            lastName: Muñoz
+            secondLastName: null
+            phone: '123456789'
+            relationshipTypeId: 2
+      required:
+        - childFirstName
+        - childLastName
+        - childBirthDate
+        - contacts
+      properties:
+        childFirstName:
+          type: string
+          pattern: '\S'
+        childLastName:
+          type: string
+          pattern: '\S'
+        childBirthDate:
+          type: string
+          format: date
+          description: Fecha válida en formato YYYY-MM-DD.
+        childMiddleName:
+          type: string
+          nullable: true
+          description: Opcional. Segundo nombre del infante, si lo tiene.
+        childSecondLastName:
+          type: string
+          nullable: true
+          description: Opcional. Segundo apellido del infante, si lo tiene.
+        contacts:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/CreateContact'
+    CreateContact:
+      type: object
+      additionalProperties: false
+      required: [firstName, lastName, relationshipTypeId]
+      properties:
+        firstName:
+          type: string
+          pattern: '\S'
+        lastName:
+          type: string
+          pattern: '\S'
+        phone:
+          type: string
+          pattern: '\S'
+          nullable: true
+          description: Opcional. Teléfono único entre los contactos del mismo infante; puede repetirse para otros infantes.
+        relationshipTypeId:
+          type: integer
+          minimum: -32768
+          maximum: 32767
+          description: Identificador existente de relationship_types.
+        middleName:
+          type: string
+          nullable: true
+          description: Opcional. Segundo nombre del contacto, si lo tiene.
+        secondLastName:
+          type: string
+          nullable: true
+          description: Opcional. Segundo apellido del contacto, si lo tiene.
+    CreateContactForChild:
+      type: object
+      additionalProperties: false
+      required: [childId, firstName, lastName, relationshipTypeId]
+      properties:
+        childId:
+          type: string
+          format: uuid
+          description: Identificador del infante existente.
+        firstName:
+          type: string
+          pattern: '\S'
+        middleName:
+          type: string
+          nullable: true
+          description: Opcional. Segundo nombre del contacto.
+        lastName:
+          type: string
+          pattern: '\S'
+        secondLastName:
+          type: string
+          nullable: true
+          description: Opcional. Segundo apellido del contacto.
+        phone:
+          type: string
+          pattern: '\S'
+          nullable: true
+          description: Opcional. Teléfono único entre los contactos del mismo infante; puede repetirse para otros infantes.
+        relationshipTypeId:
+          type: integer
+          minimum: -32768
+          maximum: 32767
+          description: Identificador existente de relationship_types.
+    ChildSearchResult:
+      type: object
+      required: [data, total, limit, offset, hasMore]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChildSearchItem'
+        total:
+          type: integer
+          minimum: 0
+          description: Número total de coincidencias antes de aplicar la paginación.
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 10
+        offset:
+          type: integer
+          minimum: 0
+        hasMore:
+          type: boolean
+          description: Indica si hay más resultados después de la página consultada.
+    ChildSearchItem:
+      type: object
+      required: [id, firstName, middleName, lastName, secondLastName, age, inClass, deliveryContactId, contacts]
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        middleName:
+          type: string
+          nullable: true
+        lastName:
+          type: string
+        secondLastName:
+          type: string
+          nullable: true
+        age:
+          type: integer
+          description: Edad en años según la fecha de nacimiento almacenada y la fecha de America/Panama.
+        inClass:
+          type: boolean
+          description: Valor de inClass del registro creado hoy en Panamá; false si no existe.
+        deliveryContactId:
+          type: string
+          format: uuid
+          nullable: true
+          description: ID del contacto que entregó al infante hoy en Panamá; null si no está registrado.
+        contacts:
+          type: array
+          description: Todos los contactos del infante; puede estar vacío.
+          items:
+            $ref: '#/components/schemas/ChildSearchContact'
+    ChildSearchContact:
+      type: object
+      required: [id, firstName, middleName, lastName, secondLastName, phone, relationship]
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        middleName:
+          type: string
+          nullable: true
+        lastName:
+          type: string
+        secondLastName:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        relationship:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+  responses:
+    BadRequest:
+      description: JSON o parámetros inválidos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    MethodNotAllowed:
+      description: Método HTTP no permitido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RateLimit:
+      description: Demasiados intentos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ConfigurationError:
+      description: Falta la configuración del servidor.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ServiceError:
+      description: El servicio de Supabase no está disponible o devolvió una respuesta inválida.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
