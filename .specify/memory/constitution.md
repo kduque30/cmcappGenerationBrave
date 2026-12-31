@@ -1,50 +1,137 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+
+# Control de Asistencia de Aula Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Angular moderno y Signals
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+- El proyecto DEBE usar la última versión estable de Angular (línea base: 22.3) y actualizarse
+  con `ng update`.
+- Los componentes DEBEN ser standalone y usar el control de flujo nativo (`@if`, `@for`,
+  `@switch`).
+- El estado de la interfaz DEBE modelarse con signals (`signal`, `computed`, `linkedSignal`).
+  Las entradas y salidas DEBEN declararse con `input()`, `output()` y `model()`.
+- `effect()` NO DEBE usarse para derivar estado; se reserva para efectos secundarios.
+- RxJS SOLO se usa para flujos asíncronos que lo requieran; lo que consuma la plantilla se
+  expone como signal.
+- La detección de cambios NO DEBE depender de Zone.js.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+Justificación: un único modelo de reactividad hace el estado predecible y fácil de probar.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Lazy loading obligatorio
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+- Cada ruta de funcionalidad DEBE cargarse con `loadComponent` o `loadChildren`.
+- Solo el shell de la aplicación, los guards, los interceptores y los servicios globales PUEDEN
+  incluirse en el bundle inicial.
+- Una funcionalidad NO DEBE importar código interno de otra; lo compartido vive en una carpeta
+  común.
+- El contenido pesado y no esencial de una página SHOULD diferirse con `@defer`.
+- Los presupuestos de tamaño de `angular.json` DEBEN cumplirse en el build de producción.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Justificación: la carga inicial no debe crecer con cada funcionalidad nueva.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. Autenticación por token
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- El acceso a los datos de asistencia DEBE requerir un token válido emitido por el backend.
+- Un único servicio de autenticación gestiona el token y expone el estado de sesión como signal.
+- Un interceptor HTTP funcional DEBE adjuntar el token, y solo a las URL de la API propia.
+- Ante un token expirado o una respuesta 401, la sesión DEBE cerrarse (o renovarse, si el
+  backend lo permite) y redirigir al inicio de sesión.
+- El token NO DEBE aparecer en URLs, logs, código fuente ni HTML renderizado en el servidor.
+- El mecanismo de almacenamiento DEBE justificarse en el plan de la funcionalidad y SHOULD
+  evitar `localStorage`. En web se SHOULD preferir cookie `HttpOnly` o memoria; en Android, si la
+  sesión persiste, almacenamiento seguro respaldado por Android Keystore.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+Justificación: centralizar el token reduce el riesgo de fugas y de sesiones inconsistentes.
+
+### IV. Validación y protección entre páginas
+
+- Toda ruta protegida DEBE usar guards funcionales (`canMatch` o `canActivate`) que validen la
+  sesión y, cuando existan roles, los permisos.
+- Los parámetros de ruta (aula, fecha, niño) DEBEN validarse antes de usarlos.
+- Las páginas con cambios sin guardar DEBEN usar `canDeactivate` para pedir confirmación,
+  también al usar el botón atrás de Android.
+- Los formularios DEBEN validar sus datos antes de enviar o avanzar de página.
+- Las validaciones del cliente son de experiencia de usuario; el backend DEBE repetirlas, junto
+  con la autorización.
+- Las rutas protegidas NO DEBEN prerenderizarse; DEBEN usar `RenderMode.Client` salvo que el
+  plan demuestre un SSR autenticado seguro.
+
+Justificación: navegar o escribir una URL no debe permitir saltarse la sesión ni perder datos.
+
+### V. Interfaz estándar con Ionic
+
+- La interfaz web y Android DEBE construirse con componentes de Ionic (línea base: 9) y un
+  tema compartido.
+- Los componentes Ionic DEBEN importarse como standalone desde `@ionic/angular`, configurados
+  con `provideIonicAngular()`. NO DEBE usarse `IonicModule`.
+- La navegación DEBE usar `ion-router-outlet` sobre Angular Router, conservando lazy loading y
+  guards.
+- Los datos que deban refrescarse al volver a una página DEBEN usar los eventos de ciclo de
+  vida de Ionic (`ionViewWillEnter`), ya que las páginas pueden permanecer en memoria.
+- El estado actualizado desde eventos o código asíncrono DEBE guardarse en signals.
+
+Justificación: un mismo catálogo de componentes mantiene un formato uniforme en ambas versiones.
+
+### VI. Un código, dos plataformas: web y Android
+
+- Las versiones web y Android DEBEN compartir un único código base, con configuraciones de
+  build separadas.
+- La versión móvil DEBE empaquetarse con Apache Cordova y SOLO para Android
+  (`cordova-android`, línea base: 15). iOS queda fuera del alcance.
+- El build de Android DEBE ser una aplicación de cliente sin SSR ni dependencia de Express.
+- Las funciones nativas DEBEN accederse mediante servicios que encapsulen los plugins de
+  Cordova, con una alternativa definida para la web. Los componentes NO DEBEN llamar a los
+  plugins directamente.
+- La URL del backend DEBE configurarse por entorno, y el backend DEBE permitir por CORS los
+  orígenes web y Android.
+
+Justificación: compartir el código evita que las dos versiones diverjan.
+
+### VII. Pruebas automatizadas
+
+- Las pruebas unitarias DEBEN escribirse con Jest (`jest-preset-angular`) y cubrir la lógica de
+  servicios, guards, interceptores, validaciones y estado.
+- Las pruebas de pantallas DEBEN escribirse con Playwright y cubrir los flujos principales de
+  cada historia de usuario.
+- Playwright DEBE ejecutarse sobre la versión web, con tamaño de móvil y de escritorio. No
+  sustituye la verificación en Android.
+- Las pruebas NO DEBEN depender del backend ni de datos reales: los servicios se simulan según
+  `contracts/openapi.yaml`.
+- El proyecto NO DEBE mantener un segundo ejecutor de pruebas unitarias.
+
+Justificación: la lógica y los flujos de puerta y retiro deben comprobarse en cada cambio.
+
+## Restricciones técnicas
+
+- Stack: Angular, Ionic, TypeScript en modo estricto, Jest, Playwright y Prettier.
+- Web: SSR con `@angular/ssr`, Express y `@ionic/angular-server`.
+- Android: Apache Cordova.
+- El código que use APIs del navegador o nativas DEBE ser seguro durante el renderizado en
+  servidor.
+- Las dependencias nuevas DEBEN justificarse en el plan; primero se usan las capacidades nativas
+  de Angular.
+- La interfaz SHOULD cumplir WCAG 2.1 AA y ser usable en móvil y tablet.
+
+## Flujo de desarrollo y calidad
+
+- Las funcionalidades siguen el flujo Spec Kit: especificación, plan, tareas e implementación.
+- El plan de cada funcionalidad DEBE verificar el cumplimiento de estos principios.
+- Toda tarea de diseño, implementación, pruebas o revisión de código Angular DEBE usar siempre
+  la skill `angular-developer` (`.agents/skills/angular-developer/SKILL.md`) y consultar sus
+  referencias aplicables. Si difiere de esta constitución, prevalece la constitución.
+- Antes de integrar un cambio, el build web, el build de Android, las pruebas de Jest y las de
+  Playwright DEBEN pasar.
+- Los cambios de interfaz o de funciones nativas DEBEN verificarse en ambas plataformas.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- Esta constitución prevalece sobre otras prácticas del proyecto.
+- Toda enmienda DEBE documentar el motivo, ser aprobada por el responsable del proyecto e
+  incluir un plan de migración si afecta a código existente.
+- Versionado semántico: MAJOR para eliminar o redefinir principios de forma incompatible; MINOR
+  para añadir principios o ampliar guías; PATCH para aclaraciones.
+- Cada revisión de código DEBE comprobar el cumplimiento. Toda excepción DEBE justificarse por
+  escrito en el plan de la funcionalidad.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.3.0 | **Ratified**: 2026-12-31 | **Last Amended**: 2026-12-31
