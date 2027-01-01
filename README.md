@@ -108,7 +108,7 @@ El flujo de trabajo multi-agente vive en `.github/agents/` con separación de de
 - **`builder`** (`.github/agents/builder.agent.md`): implementa una única tarea consultando Context7 y `angular-developer`, y ejecuta el gate antes de entregar.
 - **`validator`** (`.github/agents/validator.agent.md`): audita en contexto limpio y **solo lectura** (sin herramienta de edición) contra `spec.md`, `contracts/openapi.yaml`, `constitution.md` y los gates ejecutables.
 
-Para correr manualmente el gate determinista (Jest + build web SSR + build Android):
+Para correr manualmente el gate determinista (ESLint + Jest + build web SSR + build Android):
 
 ```bash
 npm run verify

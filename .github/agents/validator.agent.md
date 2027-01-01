@@ -38,7 +38,7 @@ Eres el auditor independiente de calidad del repositorio **cmcappGenerationBrave
    - Lazy loading en rutas, sin imports cruzados entre features y respeto a los presupuestos de `angular.json`.
    - Autenticación centralizada con interceptor solo hacia la API propia, cierre ante `401`, token fuera de URLs/logs/HTML SSR y sin `localStorage` no justificado.
    - `RenderMode.Client` en rutas protegidas, guards funcionales y `canDeactivate`.
-   - Ionic 9 standalone (sin `IonicModule`) e `ionViewWillEnter` cuando corresponda.
+   - Ionic 9 standalone usando imports por subpath (`@ionic/angular/ion-*`, sin `IonicModule` ni barrel global `@ionic/angular`) e `ionViewWillEnter` cuando corresponda.
    - Uso documentado de **Context7 MCP** (o excepción justificada) y `angular-developer` en cambios Angular.
    - Consulta Context7 MCP si necesitas confirmar si una API usada está vigente o deprecada.
 4. **Evidencia ejecutable**

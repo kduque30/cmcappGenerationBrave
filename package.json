@@ -11,6 +11,7 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "test:e2e": "playwright test",
+    "lint": "eslint .",
     "verify": "bash scripts/verify-all.sh",
     "verify:e2e": "bash scripts/verify-all.sh --with-e2e",
     "serve:ssr:brave-generation-app": "node dist/brave-generation-app/server/server.mjs"
@@ -37,14 +38,18 @@
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.0",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@types/express": "^5.0.1",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.12.0",
+    "angular-eslint": "^22.9.0",
+    "eslint": "^10.17.0",
     "jest": "^30.5.2",
     "jest-preset-angular": "^18.0.0",
     "jsdom": "^31.0.0",
     "prettier": "^3.8.1",
-    "typescript": "~6.0.2"
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.79.0"
   }
 }

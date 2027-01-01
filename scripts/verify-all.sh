@@ -19,13 +19,16 @@ for arg in "$@"; do
   esac
 done
 
-echo "==> [1/3] Pruebas unitarias (Jest)"
+echo "==> [1/4] Lint y arquitectura de imports (ESLint)"
+npm run lint
+
+echo "==> [2/4] Pruebas unitarias (Jest)"
 npm test -- --ci
 
-echo "==> [2/3] Build web SSR (Angular)"
+echo "==> [3/4] Build web SSR (Angular)"
 npm run build
 
-echo "==> [3/3] Build cliente Android (Cordova static)"
+echo "==> [4/4] Build cliente Android (Cordova static)"
 npm run build:android
 
 if [[ "$WITH_E2E" == "true" ]]; then

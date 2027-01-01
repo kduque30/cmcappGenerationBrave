@@ -74,6 +74,7 @@
                 "base": "dist/brave-generation-app-android",
                 "browser": ""
               },
+              "browser": "src/main.android.ts",
               "baseHref": "./",
               "outputMode": "static",
               "server": false,

@@ -26,7 +26,7 @@ Eres el implementador del repositorio **cmcappGenerationBrave** (*Generación de
 
 - Angular standalone, control de flujo nativo (`@if`, `@for`, `@switch`), Signals (`signal`, `computed`, `linkedSignal`, `input()`, `output()`, `model()`), **sin `zone.js`** ni `effect()` para derivar estado.
 - Lazy loading obligatorio (`loadComponent` / `loadChildren`), sin imports internos entre features, respetando los presupuestos de `angular.json`.
-- Ionic 9 standalone desde `@ionic/angular` (sin `IonicModule`), `ionViewWillEnter` para refrescos al volver a una página.
+- Ionic 9 standalone desde rutas específicas (`@ionic/angular/ion-*`, sin `IonicModule` ni barrel global `@ionic/angular` para preservar code-splitting), `ionViewWillEnter` para refrescos al volver a una página.
 - Rutas protegidas con `RenderMode.Client`, guards funcionales y `canDeactivate` para cambios sin guardar.
 - Autenticación centralizada con interceptor funcional solo hacia la API propia; evitar `localStorage` salvo justificación escrita en `plan.md`.
 - Código seguro para SSR (sin acceso directo a DOM/`window` durante renderizado en servidor).
