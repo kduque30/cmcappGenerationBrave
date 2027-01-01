@@ -115,4 +115,32 @@ describe('AuthFacade', () => {
     expect(facade.session()).toBeNull();
     expect(facade.isAuthenticated()).toBe(false);
   });
+
+  it.each([200, 401, 500])('keeps a newer login after a pending logout returns HTTP %s', (status) => {
+    sessions.start({ accessToken: 'old-access', refreshToken: 'old-refresh', expiresIn: 60 });
+    const next = jest.fn();
+    const error = jest.fn();
+    facade.logout().subscribe({ next, error });
+    const logout = http.expectOne(`${base}/logout`);
+    expect(logout.request.headers.get('Authorization')).toBe('Bearer old-access');
+
+    facade.login(credentials).subscribe();
+    http.expectOne(`${base}/login`).flush({
+      access_token: 'new-access',
+      refresh_token: 'new-refresh',
+      token_type: 'bearer',
+      expires_in: 60,
+    });
+
+    if (status === 200) {
+      logout.flush({ message: 'Sesión cerrada' });
+      expect(next).toHaveBeenCalledWith({ message: 'Sesión cerrada' });
+    } else {
+      logout.flush({}, { status, statusText: status === 401 ? 'Unauthorized' : 'Server Error' });
+      expect(error).toHaveBeenCalledWith(expect.objectContaining({ status }));
+    }
+
+    expect(facade.session()?.accessToken).toBe('new-access');
+    expect(facade.isAuthenticated()).toBe(true);
+  });
 });

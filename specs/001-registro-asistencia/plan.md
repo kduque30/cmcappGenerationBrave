@@ -50,7 +50,8 @@ error/conexión y flujos P1/P2
 - **Lazy loading**: PASS. Cada feature tendrá rutas propias con `loadComponent`/`loadChildren`;
   `app.routes.ts` solo contendrá el shell y rutas principales.
 - **Autenticación por token**: PASS. El interceptor adjuntará Bearer solo a URLs propias y limpiará
-  la sesión ante 401. La sesión durará lo indicado por el backend y se perderá al recargar.
+  la sesión que originó la petición si sigue activa al recibir un 401. La sesión durará
+  lo indicado por el backend y se perderá al recargar.
 - **Protección de rutas**: PASS. `authGuard` protege las rutas privadas y los formularios
   conservarán datos ante expiración; `canDeactivate` se implementará para cambios sin guardar.
 - **Ionic**: PASS. Importaciones standalone desde subpaths, `ion-router-outlet` y
@@ -63,20 +64,19 @@ error/conexión y flujos P1/P2
 
 ### Gate posterior al diseño
 
-El contrato generado contiene los endpoints y entidades requeridas. No se identifica una necesidad
-de ampliar la superficie HTTP aparte de las operaciones ya descritas por la especificación.
-
-**Post-design gate result**: PASS.
+**Post-design gate result**: PENDIENTE para la lectura del contacto de retirada (T046).
 
 ### Decisión de implementación: uso del contrato existente
 
-- Se mantiene el backend y el contrato sin ampliaciones. El detalle de la ficha y la
-  recuperación de contactos consultan `/search-children?searchId=<childId>`; la historia
-  de la fecha procede de `/daily-attendance`.
-- Tras un alta incierta se buscan los nombres y apellidos disponibles, recorriendo las
-  páginas necesarias. Solo se confirma con una coincidencia inequívoca; no se consulta ni
-  compara la fecha de nacimiento, que la respuesta de búsqueda no expone. Si no puede
-  confirmarse, se conservan los datos y se ofrece reintento.
+- La ficha y la recuperación de contactos consultan `/search-children?searchId=<childId>`;
+  la historia de la fecha procede de `/daily-attendance`. Mostrar quién retiró al niño
+  (T046) queda bloqueado hasta que una lectura devuelva `Asistencia.pickupContactId`: hoy
+  solo lo devuelve `/save-attendance`, por lo que no se recupera al recargar ni cuando
+  otra educadora registra la salida.
+- Tras un alta incierta, una coincidencia por nombre, incluso única y con la misma edad,
+  no prueba que se guardó la operación. La búsqueda no devuelve la fecha de nacimiento.
+  Se conservan los datos y el resultado queda sin confirmar; el flujo de reintento queda
+  bloqueado hasta contar con evidencia verificable de la operación, según `tasks.md`.
 - `inClass=false` de la búsqueda no distingue ausencia de asistencia y salida: antes de
   permitir un nuevo ingreso debe comprobarse la lista diaria.
 - Context7: documentación de TypeScript sobre uniones discriminadas consultada para el

@@ -1,6 +1,6 @@
 ---
 name: validator
-description: 'Agente validador de solo lectura: audita con contexto limpio el git diff contra spec.md, openapi.yaml, constitution.md v1.4.0 y los tests/builds.'
+description: 'Agente validador de solo lectura: audita con contexto limpio el git diff contra spec.md, openapi.yaml, constitution.md (versión vigente) y los tests/builds.'
 tools: ['read', 'search', 'execute', 'context7/*']
 handoffs:
   - label: 'Aprobar y volver a leader'
@@ -33,7 +33,7 @@ Eres el auditor independiente de calidad del repositorio **cmcappGenerationBrave
 2. **Cumplimiento de contrato (`contracts/openapi.yaml`)**
    - ¿Coinciden rutas, métodos HTTP, nombres de campos, `limit <= 10`, zona horaria `America/Panama` y manejo de `400`, `401`, `403`, `404`, `409`, `429`, `502`?
    - ¿Los mocks de pruebas respetan el contrato real?
-3. **Cumplimiento constitucional (`.specify/memory/constitution.md` v1.4.0)**
+3. **Cumplimiento constitucional (`.specify/memory/constitution.md` (versión vigente))**
    - Angular standalone, `@if`/`@for`/`@switch`, Signals, sin `zone.js` ni `effect()` para derivar estado.
    - Lazy loading en rutas, sin imports cruzados entre features y respeto a los presupuestos de `angular.json`.
    - Autenticación centralizada con interceptor solo hacia la API propia, cierre ante `401`, token fuera de URLs/logs/HTML SSR y sin `localStorage` no justificado.
@@ -53,7 +53,7 @@ Eres el auditor independiente de calidad del repositorio **cmcappGenerationBrave
 - **Ejes**:
   - Spec (`spec.md`): OK | FAIL | N/A
   - Contrato (`openapi.yaml`): OK | FAIL | N/A
-  - Constitución (`constitution.md` v1.4.0): OK | FAIL
+  - Constitución (`constitution.md`, versión leída: <versión>): OK | FAIL
   - Gates ejecutables: OK | FAIL | SKIP_ENV
 - **Evidencia revisada**: <comandos verificados y resultado>
 - **Hallazgos**:

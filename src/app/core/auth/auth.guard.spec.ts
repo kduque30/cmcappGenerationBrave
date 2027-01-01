@@ -57,6 +57,18 @@ describe('authGuard', () => {
     expectLoginTree(runGuard());
   });
 
+  it('rejects an expired session before the timer fires or any API request is sent', () => {
+    const now = Date.now();
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(now);
+    sessions.start({ accessToken: 'synthetic', refreshToken: 'synthetic', expiresIn: 3600 });
+    expect(runGuard()).toBe(true);
+
+    clock.mockReturnValue(now + 3_600_001);
+    expect(sessions.session()).not.toBeNull();
+    expectLoginTree(runGuard());
+    expect(sessions.session()).toBeNull();
+  });
+
   it('returns a login UrlTree after an API 401 clears the session', () => {
     sessions.start({ accessToken: 'synthetic', refreshToken: 'synthetic', expiresIn: 3600 });
     expect(runGuard()).toBe(true);

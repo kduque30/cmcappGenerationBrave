@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { Observable, defer, finalize, tap } from 'rxjs';
 import { SessionService } from '@core/auth/session.service';
 import { AuthApiService } from '@core/http/auth-api.service';
 import { LoginRequest, LoginResponse, LogoutResponse } from '@shared/models/auth';
@@ -37,6 +37,15 @@ export class AuthFacade {
   }
 
   logout(): Observable<LogoutResponse> {
-    return this.api.logout().pipe(finalize(() => this.sessions.clear()));
+    return defer(() => {
+      const session = this.sessions.getValidSession();
+      return this.api.logout().pipe(
+        finalize(() => {
+          if (this.sessions.session() === session) {
+            this.sessions.clear();
+          }
+        }),
+      );
+    });
   }
 }

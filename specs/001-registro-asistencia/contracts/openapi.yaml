@@ -250,7 +250,10 @@ paths:
         nombres y espacios extremos; se respetan las tildes y los espacios
         internos. Si existe uno, lo asocia sin modificar sus datos; si no
         existe, lo crea y asocia en una transacción.
-        Si ya está asociado, devuelve su ID sin cambiar el parentesco.
+        Cada infante admite un máximo de 10 contactos asociados. Si una nueva
+        asociación supera ese límite, devuelve 409 sin crear ni asociar el contacto.
+        Si ya está asociado, devuelve su ID sin cambiar el parentesco, incluso
+        si el infante ya tiene 10 contactos.
         Si hay varios contactos coincidentes, devuelve un error de ambigüedad.
         Esta lógica se aplica a este servicio, no a otras escrituras.
         Si falla la comunicación, confirma si se creó el registro antes de
@@ -313,7 +316,7 @@ paths:
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '409':
-          description: El infante o parentesco no existe, el teléfono ya pertenece a otro contacto del infante, o hay varios contactos coincidentes.
+          description: El infante o parentesco no existe, el teléfono ya pertenece a otro contacto del infante, hay varios contactos coincidentes o se supera el límite de 10 contactos asociados.
           content:
             application/json:
               schema:
@@ -331,6 +334,10 @@ paths:
                   summary: Teléfono ya asociado al infante
                   value:
                     error: El teléfono ya está asociado a otro contacto del infante
+                limiteContactos:
+                  summary: Límite de contactos alcanzado
+                  value:
+                    error: El infante ya tiene 10 contactos asociados
         '429':
           $ref: '#/components/responses/RateLimit'
         '500':

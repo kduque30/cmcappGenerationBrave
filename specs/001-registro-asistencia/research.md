@@ -50,8 +50,9 @@ segura frente a `localStorage`. Al recargar o reiniciar Android se iniciará ses
 ## Decision: Reconocimiento previo antes de reintentar operaciones inciertas
 
 **Rationale**: OpenAPI indica que crear niño/contacto puede completar el guardado sin recibir
-respuesta. La UI antes de reintentar comprobará si el registro ya quedó creado mediante búsqueda
-por criterios disponibles. Si no puede confirmarlo, conservará el estado y ofrecerá reintento.
+respuesta. La UI conservará los datos y mantendrá el resultado sin confirmar hasta contar
+con evidencia verificable de la operación. La coincidencia por nombre no basta para
+confirmar el guardado ni habilitar un reintento.
 
 **Alternatives considered**:
 - Reenvío inmediato ciego: descartado por riesgo de duplicados.

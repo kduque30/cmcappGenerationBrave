@@ -30,12 +30,17 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
-  const token = sessions.getValidSession()?.accessToken;
+  const session = sessions.getValidSession();
+  const token = session?.accessToken;
   const authorized = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
 
   return next(authorized).pipe(
     catchError((error: unknown) => {
-      if (error instanceof HttpErrorResponse && error.status === 401) {
+      if (
+        error instanceof HttpErrorResponse &&
+        error.status === 401 &&
+        sessions.session() === session
+      ) {
         sessions.clear();
       }
       return throwError(() => error);
