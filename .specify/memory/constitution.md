@@ -117,6 +117,13 @@ Justificación: la lógica y los flujos de puerta y retiro deben comprobarse en 
 
 - Las funcionalidades siguen el flujo Spec Kit: especificación, plan, tareas e implementación.
 - El plan de cada funcionalidad DEBE verificar el cumplimiento de estos principios.
+- Antes de realizar cualquier cambio en el proyecto (código, configuración, dependencias, pruebas o
+  arquitectura), DEBE consultarse siempre el MCP de **Context7** para verificar la documentación,
+  APIs y buenas prácticas actualizadas de las librerías y versiones usadas (Angular, Ionic, Jest,
+  Playwright, Cordova, etc.). Si la documentación consultada difiere de esta constitución,
+  prevalece la constitución. Si el MCP de Context7 no está disponible en una sesión, la excepción
+  DEBE documentarse por escrito y validarse contra las versiones instaladas o la documentación
+  oficial.
 - Toda tarea de diseño, implementación, pruebas o revisión de código Angular DEBE usar siempre
   la skill `angular-developer` (`.agents/skills/angular-developer/SKILL.md`) y consultar sus
   referencias aplicables. Si difiere de esta constitución, prevalece la constitución.
@@ -134,4 +141,5 @@ Justificación: la lógica y los flujos de puerta y retiro deben comprobarse en 
 - Cada revisión de código DEBE comprobar el cumplimiento. Toda excepción DEBE justificarse por
   escrito en el plan de la funcionalidad.
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-31 | **Last Amended**: 2026-12-31
+**Version**: 1.4.0 | **Ratified**: 2026-12-31 | **Last Amended**: 2026-12-31
+**Motivo de enmienda (1.4.0)**: se exige consultar el MCP de Context7 antes de cualquier cambio para mantener el proyecto alineado con la documentación y APIs actualizadas. No requiere migración de código existente.

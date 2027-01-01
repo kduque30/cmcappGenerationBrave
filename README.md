@@ -76,6 +76,30 @@ The workspace MCP server is configured in `.mcp.json`. Set a user environment va
 
 In VS Code, open Copilot Chat and start the `stitch` MCP server from the MCP Servers controls. The project-level configuration is enabled by `.vscode/settings.json`.
 
+## Context7 MCP
+
+Per `.specify/memory/constitution.md`, every change in this project should consult the **Context7** MCP server to verify up-to-date documentation, APIs, and best practices.
+
+To configure it in the workspace root `.mcp.json` (enabled by `.vscode/settings.json`), add the hosted HTTP server under `mcpServers`:
+
+```json
+{
+  "mcpServers": {
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${CONTEXT7_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+Set `CONTEXT7_API_KEY` as a user environment variable (optional, recommended to avoid anonymous rate limits; get a free key at `https://context7.com/dashboard`). Do not put literal API keys in `.mcp.json` or commit them.
+
+Alternatively, you can install the `Upstash.context7-mcp` extension in VS Code or use the local stdio server (`npx -y @upstash/context7-mcp`) if your MCP client requires stdio.
+
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
