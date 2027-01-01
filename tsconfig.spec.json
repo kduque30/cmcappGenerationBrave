@@ -4,10 +4,11 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "types": [
-      "vitest/globals"
+      "jest"
     ]
   },
   "include": [
+    "setup-jest.ts",
     "src/**/*.d.ts",
     "src/**/*.spec.ts"
   ]

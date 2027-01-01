@@ -38,21 +38,37 @@ This will compile your project and store the build artifacts in the `dist/` dire
 
 ## Running unit tests
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+To execute unit tests with [Jest](https://jestjs.io/) (`jest-preset-angular`), use the following command:
 
 ```bash
-ng test
+npm test
+```
+
+For watch mode or coverage:
+
+```bash
+npm run test:watch
+npm run test:coverage
 ```
 
 ## Running end-to-end tests
 
-For end-to-end (e2e) testing, run:
+To execute end-to-end (e2e) tests with [Playwright](https://playwright.dev/) on desktop and mobile viewports:
 
 ```bash
-ng e2e
+npx playwright install chromium
+npm run test:e2e
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## Android build (Cordova)
+
+To generate the client-only bundle (without SSR or Express) for Apache Cordova Android:
+
+```bash
+npm run build:android
+```
+
+Output is written to `dist/brave-generation-app-android/` with `baseHref: "./"`.
 
 ## Google Stitch MCP
 

@@ -5,8 +5,12 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "build:android": "ng build --configuration android",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:e2e": "playwright test",
     "serve:ssr:brave-generation-app": "node dist/brave-generation-app/server/server.mjs"
   },
   "private": true,
@@ -20,7 +24,10 @@
     "@angular/platform-server": "^22.3.0",
     "@angular/router": "^22.3.0",
     "@angular/ssr": "^22.3.2",
+    "@ionic/angular": "^9.1.2",
+    "@ionic/angular-server": "^9.1.2",
     "express": "^5.1.0",
+    "ionicons": "^8.1.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -28,11 +35,14 @@
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.0",
+    "@playwright/test": "^1.66.1",
     "@types/express": "^5.0.1",
+    "@types/jest": "^30.0.0",
     "@types/node": "^22.12.0",
+    "jest": "^30.5.2",
+    "jest-preset-angular": "^18.0.0",
     "jsdom": "^31.0.0",
     "prettier": "^3.8.1",
-    "typescript": "~6.0.2",
-    "vitest": "^5.0.0"
+    "typescript": "~6.0.2"
   }
 }

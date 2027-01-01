@@ -56,6 +56,29 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "android": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputPath": {
+                "base": "dist/brave-generation-app-android",
+                "browser": ""
+              },
+              "baseHref": "./",
+              "outputMode": "static",
+              "server": false,
+              "ssr": false,
+              "outputHashing": "all"
             }
           },
           "defaultConfiguration": "production"
@@ -71,9 +94,6 @@
             }
           },
           "defaultConfiguration": "development"
-        },
-        "test": {
-          "builder": "@angular/build:unit-test"
         }
       }
     }
