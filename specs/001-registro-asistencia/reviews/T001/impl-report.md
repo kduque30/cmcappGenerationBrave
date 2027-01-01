@@ -1,0 +1,15 @@
+### Reporte de implementación: T001
+- **Resumen**: Creados los directorios vacíos `auth`, `attendance` y `children` mediante `.gitkeep`. `shared` y su contenido preexistente permanecen intactos. No se implementaron flujos.
+- **Archivos modificados**: nuevos `src/app/features/{auth,attendance,children}/.gitkeep` y este informe. `git diff --stat` no incluye archivos nuevos no rastreados; muestra únicamente la constitución modificada previamente, ajena a esta tarea.
+- **Referencias consultadas**:
+  - Context7: guía de estilo de Angular, organización por áreas funcionales, https://angular.dev/style-guide. La documentación disponible no confirma la versión 22.3.
+  - `angular-developer`: N/A; no se modificó código Angular.
+  - `cmc-architecture`: directorios en `features/`; `shared/` conservado, sin cambios de dependencias ni fronteras.
+  - Constitución 1.5.0, T001 en `tasks.md` y estructura del `plan.md`.
+- **Evidencia de verificación**:
+  - `bash scripts/verify-all.sh`: PASS con Git Bash, salida final literal `==> OK: todos los gates solicitados pasaron.`, código 0; lint PASS.
+  - `npm test -- --ci`: PASS, 2 suites y 5 pruebas.
+  - `npm run build`: PASS, initial 464.22 kB.
+  - `npm run build:android`: PASS, initial 429.44 kB.
+  - `npm run test:e2e`: SKIP; solo se agregaron directorios vacíos, conforme al handoff.
+- **Riesgos, supuestos o bloqueos**: El primer intento con `bash` de Windows falló con `execvpe(/bin/bash) failed: No such file or directory`; se repitió correctamente con Git Bash. Hay cambios preexistentes fuera de esta tarea que no se alteraron.

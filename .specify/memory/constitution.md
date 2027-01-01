@@ -1,4 +1,13 @@
 
+<!--
+Sync Impact Report:
+- Version change: 1.4.0 -> 1.5.0
+- Modified principles: none
+- Added sections: VIII. Separacion de responsabilidades entre agentes
+- Removed sections: none
+- Follow-up TODOs: none
+-->
+
 # Control de Asistencia de Aula Constitution
 
 ## Core Principles
@@ -102,6 +111,36 @@ Justificación: compartir el código evita que las dos versiones diverjan.
 
 Justificación: la lógica y los flujos de puerta y retiro deben comprobarse en cada cambio.
 
+### VIII. Separación de responsabilidades entre agentes
+
+- El trabajo de implementación DEBE dividirse entre tres agentes con contexto y permisos
+  independientes: `leader`, `builder` y `validator`.
+- `leader` DEBE planificar desde `spec.md`, `plan.md`, `tasks.md`, contratos y constitución;
+  dividir el trabajo en tareas atómicas; delegar cada tarea mediante un handoff acotado; y cerrar
+  una tarea solo después de un veredicto `PASS`.
+- Cada handoff de `leader` DEBE declarar explícitamente objetivo, requisitos, archivos permitidos,
+  límites fuera de alcance, criterios de aceptación y verificación obligatoria.
+- `builder` DEBE implementar una única tarea recibida y modificar únicamente sus archivos
+  permitidos. NO DEBE alterar especificaciones, contratos, constitución ni planificar tareas
+  adicionales.
+- `builder` DEBE entregar el resultado mediante `impl-report.md`, incluyendo resumen, archivos
+  modificados, fuentes consultadas y evidencia ejecutable.
+- `validator` DEBE auditar el `git diff` en contexto limpio y modo solo lectura contra
+  `spec.md`, `openapi.yaml`, la constitución vigente y la evidencia de pruebas. NO DEBE modificar
+  código de producción ni corregir hallazgos por sí mismo.
+- `validator` DEBE emitir `PASS`, `FAIL` o `NEEDS_CLARIFICATION` con severidades y evidencia
+  verificable. Un `FAIL` solo se devuelve a `builder` con los hallazgos `BLOCKER` o `MAJOR`.
+- Los agentes NO DEBEN compartir razonamiento interno, artefactos intermedios ni contexto de
+  tareas ajenas por defecto. Las respuestas entre agentes se limitarán a handoffs, reportes y
+  hallazgos necesarios para continuar el flujo.
+- Las ejecuciones paralelas solo se permiten cuando las tareas usan archivos completamente
+  disjuntos. Las tareas que compartan archivos se ejecutarán secuencialmente.
+- Se permiten como máximo 3 iteraciones `builder ↔ validator` por tarea. Ante un tercer `FAIL`
+  o `NEEDS_CLARIFICATION`, `leader` detiene el ciclo y escala la decisión al usuario.
+
+Justificación: límites explícitos reducen el contexto acumulado, evitan cambios fuera de alcance
+y permiten que la implementación y la validación sean revisadas de forma independiente.
+
 ## Restricciones técnicas
 
 - Stack: Angular, Ionic, TypeScript en modo estricto, Jest, Playwright y Prettier.
@@ -117,6 +156,9 @@ Justificación: la lógica y los flujos de puerta y retiro deben comprobarse en 
 
 - Las funcionalidades siguen el flujo Spec Kit: especificación, plan, tareas e implementación.
 - El plan de cada funcionalidad DEBE verificar el cumplimiento de estos principios.
+- Las funcionalidades complejas DEBEN seguir la separación de agentes `leader → builder →
+  validator`. `leader` divide y delega, `builder` implementa una tarea atómica y `validator`
+  verifica el resultado en contexto limpio antes del cierre.
 - Antes de realizar cualquier cambio en el proyecto (código, configuración, dependencias, pruebas o
   arquitectura), DEBE consultarse siempre el MCP de **Context7** para verificar la documentación,
   APIs y buenas prácticas actualizadas de las librerías y versiones usadas (Angular, Ionic, Jest,
@@ -141,5 +183,7 @@ Justificación: la lógica y los flujos de puerta y retiro deben comprobarse en 
 - Cada revisión de código DEBE comprobar el cumplimiento. Toda excepción DEBE justificarse por
   escrito en el plan de la funcionalidad.
 
-**Version**: 1.4.0 | **Ratified**: 2026-12-31 | **Last Amended**: 2026-12-31
-**Motivo de enmienda (1.4.0)**: se exige consultar el MCP de Context7 antes de cualquier cambio para mantener el proyecto alineado con la documentación y APIs actualizadas. No requiere migración de código existente.
+**Version**: 1.5.0 | **Ratified**: 2026-12-31 | **Last Amended**: 2027-01-01
+**Motivo de enmienda (1.5.0)**: se formaliza la separación de responsabilidades entre los agentes
+`leader`, `builder` y `validator` para limitar el contexto, reducir cambios fuera de alcance y
+mantener una validación independiente. No requiere migración de código existente.

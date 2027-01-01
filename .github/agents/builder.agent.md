@@ -5,7 +5,7 @@ tools: ['read', 'search', 'edit', 'execute', 'context7/*']
 handoffs:
   - label: 'Enviar a validator'
     agent: validator
-    prompt: 'Valida con contexto limpio el git diff actual de esta tarea contra spec.md, contracts/openapi.yaml, constitution.md v1.4.0 y la evidencia del impl-report.md.'
+    prompt: 'Valida con contexto limpio el git diff actual de esta tarea contra spec.md, contracts/openapi.yaml, constitution.md (versión vigente) y la evidencia del impl-report.md.'
   - label: 'Escalar ambigüedad a leader'
     agent: leader
     prompt: 'Encontré una ambigüedad o bloqueo de alcance/contrato que impide completar la tarea sin inventar requisitos. Revisa el detalle reportado.'

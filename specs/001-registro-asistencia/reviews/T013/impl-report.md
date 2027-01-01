@@ -1,0 +1,20 @@
+### Reporte de implementación: T013
+- **Resumen**: Se añadieron cuatro pruebas de contrato para login y logout con datos sintéticos, `HttpTestingController` y el interceptor real. Comprueban solicitudes, respuestas y propagación de errores sin emitir éxito; no llaman al backend.
+- **Alcance Git previo**: `git status --short` y `git diff --stat`, incluidos cambios staged, sobre los dos archivos permitidos no produjeron salida.
+- **Archivos modificados**:
+  - `src/app/features/auth/pages/login/login.spec.ts` (nuevo, sin seguimiento).
+  - `specs/001-registro-asistencia/reviews/T013/impl-report.md` (nuevo, sin seguimiento).
+  - `git diff --stat` no incluye archivos sin seguimiento.
+- **Referencias consultadas**:
+  - Context7: Angular, pruebas HTTP con `provideHttpClientTesting`, `expectOne`, `flush` y `verify` (documentación de rama principal); Jest 30.5.2, mocks y aserciones.
+  - `angular-developer`: `SKILL.md`, `references/http-client.md` y `references/testing-fundamentals.md`; se usó Jest conforme a la constitución.
+  - `cmc-architecture`: prueba en `features/auth`, servicios HTTP y sesión en `core`, modelos en `shared`; sin imports entre features ni URL de API configurada fuera de `core`.
+  - US1 de `spec.md`, `/login`, `/logout` y esquema `Error` de `contracts/openapi.yaml`; prueba existente de `AuthApiService` como referencia.
+- **Evidencia de verificación**:
+  - `bash scripts/verify-all.sh`: **PASS**, con Git Bash en PATH; salida final literal: `==> OK: todos los gates solicitados pasaron.`
+  - `npm run lint`: **PASS** dentro del gate.
+  - `npm test -- --ci`: **PASS**; `Test Suites: 12 passed, 12 total`, `Tests: 117 passed, 117 total`.
+  - `npm run build`: **PASS**; `Initial total | 464.45 kB | 122.79 kB` (transferencia estimada).
+  - `npm run build:android`: **PASS**; `Initial total | 429.66 kB | 112.21 kB` (transferencia estimada).
+  - `npm run test:e2e`: **SKIP_ENV**, no requerido para pruebas de servicio.
+- **Riesgos, supuestos o bloqueos**: El primer intento con el `bash` de WSL falló por ausencia de `/bin/bash`; se repitió el comando con Git Bash y pasó. Jest emitió advertencias TS151001 sobre `esModuleInterop`, sin fallos.

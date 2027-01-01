@@ -1,0 +1,16 @@
+### Reporte de implementación: T002c
+- **Resumen**: DTO compartidos para la solicitud y respuesta 200 de login y la respuesta 200 de logout. Logout no define cuerpo de solicitud; login no devuelve `user`.
+- **Archivos modificados**: `src/app/shared/models/auth.ts` (nuevo, 16 líneas) y este reporte (nuevo). Ambos están sin seguimiento, por lo que `git diff --stat` no los incluye; su única entrada existente corresponde a la constitución preexistente, no modificada por esta tarea.
+- **Referencias consultadas**:
+  - Context7: TypeScript 6.0.2, interfaces y propiedades obligatorias/opcionales. Consulta Angular 22.3 sobre nombres sin resultados; se usó la referencia local.
+  - `angular-developer`: `references/naming-conventions.md`; se respetó la ruta explícita del handoff.
+  - `cmc-architecture`: modelos sin estado en `shared/models`, sin imports ni dependencias entre capas.
+  - `constitution.md` v1.5.0; `spec.md` US1, FR-001 y FR-002; `plan.md`, `tasks.md`, `data-model.md` y `contracts/openapi.yaml` `/login` y `/logout`.
+- **Evidencia de verificación**:
+  - `bash scripts/verify-all.sh`: **PASS** con Git Bash; lint, Jest y ambos builds. El primer intento con `bash` de WSL falló por ausencia de `/bin/bash`.
+  - `npx tsc --ignoreConfig --strict --noEmit --skipLibCheck src/app/shared/models/auth.ts`: **PASS**.
+  - `npm test -- --ci`: **PASS**, 2 suites y 5 pruebas; advertencia preexistente de ts-jest sobre `esModuleInterop`.
+  - `npm run build`: **PASS**, initial 464.22 kB.
+  - `npm run build:android`: **PASS**, initial 429.44 kB.
+  - `npm run test:e2e`: **SKIP**, no hay cambios de pantalla ni flujo.
+- **Riesgos, supuestos o bloqueos**: ninguno. Los ejemplos de OpenAPI no se interpretan como valores literales obligatorios.

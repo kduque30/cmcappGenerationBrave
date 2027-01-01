@@ -1,0 +1,21 @@
+### Reporte de implementación: T006 — guard-only parcial
+
+- **Resumen**: Se verificó el guard existente sin modificarlo y se añadieron pruebas Jest para sesión presente, ausente y limpiada por un 401 simulado. Las pruebas usan un router vacío y comprueban que el guard no navega imperativamente.
+- **Archivos modificados**:
+  - `src/app/core/auth/auth.guard.spec.ts` (nuevo).
+  - `specs/001-registro-asistencia/reviews/T006-guard/impl-report.md` (nuevo).
+  - Ambos no están rastreados, por lo que `git diff --stat` no los incluye.
+- **Baseline**: `auth.guard.ts` estaba limpio y ya devolvía `true` o `UrlTree('/login')`; los dos archivos nuevos no existían. Existían cambios locales previos en la constitución, `SessionService`, el interceptor y sus pruebas, además de archivos no rastreados en specs, core, features y shared; se preservaron. `app.routes.ts` contiene `routes = []`; la ruta servidor comodín usa `RenderMode.Client`.
+- **Referencias consultadas**:
+  - Context7: Angular `CanActivateFn`, `UrlTree` y `TestBed.runInInjectionContext` (documentación vigente; versión 22.3 no confirmada); Jest 30 `spyOn`.
+  - `angular-developer`: `route-guards.md`, `router-testing.md`, `testing-fundamentals.md`, `injection-context.md`; prevalece Jest sobre Vitest.
+  - `cmc-architecture`: prueba junto al guard en `core/auth`; imports entre capas permitidas, sin rutas ni configuración productivas nuevas.
+  - Constitución 1.5.0, spec FR-001–FR-003 y contrato `/login` y `/logout`.
+- **Evidencia de verificación**:
+  - `npx tsc --noEmit -p tsconfig.spec.json`: PASS.
+  - `bash scripts/verify-all.sh` mediante Git Bash: PASS, incluye lint.
+  - `npm test -- --ci`: PASS, 11 suites y 106 pruebas; avisos existentes de ts-jest sobre `esModuleInterop`.
+  - `npm run build`: PASS, initial 464.45 kB.
+  - `npm run build:android`: PASS, initial 429.66 kB.
+  - `npm run test:e2e`: SKIP; no se modificaron rutas ni UI, conforme al handoff.
+- **Riesgos, supuestos o bloqueos**: T006 sigue abierta: no hay login público ni rutas protegidas reales registradas. El servicio solo detecta presencia de sesión; el 401 simulado verifica la limpieza del interceptor, no detección local del paso del tiempo.

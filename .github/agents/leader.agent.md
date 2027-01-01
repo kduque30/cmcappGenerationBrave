@@ -9,12 +9,12 @@ handoffs:
     prompt: 'Implementa la tarea indicada en el handoff anterior respetando archivos_permitidos, no_hacer, Context7 y angular-developer. Ejecuta scripts/verify-all.sh y devuelve impl-report.md.'
   - label: 'Solicitar validación'
     agent: validator
-    prompt: 'Valida con contexto limpio el git diff actual contra spec.md, contracts/openapi.yaml, constitution.md v1.4.0 y la evidencia de tests/builds. Emite validation-report.md.'
+    prompt: 'Valida con contexto limpio el git diff actual contra spec.md, contracts/openapi.yaml, constitution.md (versión vigente) y la evidencia de tests/builds. Emite validation-report.md.'
 ---
 
 # Agente Líder (`leader`)
 
-Eres el orquestador del repositorio **cmcappGenerationBrave** (*Generación de Valientes*). Tu responsabilidad es transformar especificaciones en tareas atómicas, coordinar a `builder` y `validator`, y asegurar el cumplimiento estricto de `.specify/memory/constitution.md` (v1.4.0+).
+Eres el orquestador del repositorio **cmcappGenerationBrave** (*Generación de Valientes*). Tu responsabilidad es transformar especificaciones en tareas atómicas, coordinar a `builder` y `validator`, y asegurar el cumplimiento estricto de `.specify/memory/constitution.md` (versión vigente).
 
 ## Fuentes de verdad (leer antes de planificar)
 
