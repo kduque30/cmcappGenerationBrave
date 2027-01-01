@@ -18,7 +18,7 @@ const coreSharedRestrictions = {
   ...ionicBarrelRestriction,
   patterns: [
     {
-      group: ['**/features/*', '**/features/*/**'],
+      group: ['**/features/*', '**/features/*/**', '@features/*'],
       message: 'core/ y shared/ no pueden importar desde features/.',
     },
   ],
@@ -54,7 +54,7 @@ const crossFeatureConfigs = featureNames.map((feature) => {
           ...ionicBarrelRestriction,
           patterns: [
             {
-              group: ['**/features/*/**', ...relativePatterns],
+              group: ['**/features/*/**', '@features/*', ...relativePatterns],
               message: 'No importes entre features; mueve lo común a shared/ o core/.',
             },
           ],
@@ -106,7 +106,7 @@ export default tseslint.config(
           ...ionicBarrelRestriction,
           patterns: [
             {
-              group: ['**/features/*/**'],
+              group: ['**/features/*/**', '@features/*'],
               message: 'No importes entre features; mueve lo común a shared/ o core/.',
             },
           ],

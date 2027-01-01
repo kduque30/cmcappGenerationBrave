@@ -1,7 +1,7 @@
 import { ApplicationConfig } from '@angular/core';
 import { provideClientHydration } from '@angular/platform-browser';
-import { sharedAppProviders } from './app.config.base';
+import { commonAppProviders } from './app.config.common';
 
 export const appConfig: ApplicationConfig = {
-  providers: [...sharedAppProviders, provideClientHydration()],
+  providers: [...commonAppProviders, provideClientHydration()],
 };
