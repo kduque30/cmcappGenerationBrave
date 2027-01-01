@@ -100,6 +100,26 @@ Set `CONTEXT7_API_KEY` as a user environment variable (optional, recommended to 
 
 Alternatively, you can install the `Upstash.context7-mcp` extension in VS Code or use the local stdio server (`npx -y @upstash/context7-mcp`) if your MCP client requires stdio.
 
+## Red de agentes (arnés)
+
+El flujo de trabajo multi-agente vive en `.github/agents/` con separación de deberes:
+
+- **`leader`** (`.github/agents/leader.agent.md`): planifica con Spec Kit, divide tareas atómicas, delega a `builder`/`validator` y cierra tras `PASS` (no edita código de producción).
+- **`builder`** (`.github/agents/builder.agent.md`): implementa una única tarea consultando Context7 y `angular-developer`, y ejecuta el gate antes de entregar.
+- **`validator`** (`.github/agents/validator.agent.md`): audita en contexto limpio y **solo lectura** (sin herramienta de edición) contra `spec.md`, `contracts/openapi.yaml`, `constitution.md` y los gates ejecutables.
+
+Para correr manualmente el gate determinista (Jest + build web SSR + build Android):
+
+```bash
+npm run verify
+```
+
+Para incluir las pruebas Playwright en escritorio y móvil:
+
+```bash
+npm run verify:e2e
+```
+
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

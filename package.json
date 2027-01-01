@@ -11,6 +11,8 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "test:e2e": "playwright test",
+    "verify": "bash scripts/verify-all.sh",
+    "verify:e2e": "bash scripts/verify-all.sh --with-e2e",
     "serve:ssr:brave-generation-app": "node dist/brave-generation-app/server/server.mjs"
   },
   "private": true,
