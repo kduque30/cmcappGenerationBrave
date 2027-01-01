@@ -1,0 +1,17 @@
+### Reporte de implementación: T009
+- **Resumen**: Componente standalone reutilizable para carga, vacío, error y desconexión, con anuncios accesibles y salida de reintento. Pruebas Jest para los cuatro estados, cambios y emisión.
+- **Archivos modificados**: cinco archivos nuevos: `request-state.ts`, `request-state.html`, `request-state.css`, `request-state.spec.ts` en `src/app/shared/components/request-state/`, y este informe. `git diff --stat` acotado está vacío porque los archivos son nuevos y no están en el índice.
+- **Baseline acotado**: antes de implementar, los paths de T009 no aparecían en `git status --short`. Existían cambios previos fuera del alcance, incluidos constitución y archivos de `core/`; no se modificaron.
+- **Referencias consultadas**:
+  - Context7: Angular 22 (inputs, outputs y TestBed), Ionic (componentes standalone, documentación v9; compatibilidad exacta no confirmada por Context7) y Jest 30 (mocks). Subpaths Ionic confirmados en `node_modules/@ionic/angular/package.json`; configuración zoneless de `jest-preset-angular` confirmada en `setup-jest.ts`.
+  - `angular-developer`: `components`, `inputs`, `outputs`, `testing-fundamentals`, `component-styling`.
+  - `cmc-architecture`: UI y prueba en `shared/`, sin dependencias de features ni acceso HTTP.
+  - `spec.md`: estados y casos de desconexión; `data-model.md`: estado de UI; `contracts/openapi.yaml`: respuestas de error.
+- **Evidencia de verificación**:
+  - `npx tsc --noEmit -p tsconfig.spec.json`: PASS.
+  - `bash scripts/verify-all.sh` mediante Git Bash: PASS, incluyendo lint.
+  - `npm test -- --ci`: PASS, 9 suites y 99 pruebas.
+  - `npm run build`: PASS, initial 464.45 kB.
+  - `npm run build:android`: PASS, initial 429.66 kB.
+  - `npm run test:e2e`: SKIP_ENV; el componente aún no tiene ruta consumidora ni pruebas E2E, según handoff.
+- **Riesgos, supuestos o bloqueos**: el componente no está integrado en una ruta; por ello los builds no prueban su integración en pantalla ni su inclusión en bundles. El consumidor decide cuándo reintentar y debe comprobar el estado de operaciones con resultado incierto. Pendiente validación independiente.

@@ -1,0 +1,19 @@
+### Reporte de implementación: T002b
+- **Resumen**: Se añadieron los DTOs de respuesta diaria y de asistencia conforme a los schemas `DailyAttendance` y `Attendance` de OpenAPI. También se definieron `CheckIn` y `CheckOut` con discriminador literal `action` y la unión `SaveAttendanceRequest`. `DailyAttendanceEntry` no incluye código ni IDs de contactos.
+- **Archivos modificados**:
+  - `src/app/shared/models/attendance.ts` (nuevo; 37 líneas).
+  - `specs/001-registro-asistencia/reviews/T002b/impl-report.md` (nuevo).
+  - Solo los dos archivos permitidos por el handoff; cambios preexistentes ajenos preservados.
+- **Referencias consultadas**:
+  - Context7: TypeScript 6.0.2, `/microsoft/typescript`; patrones de unión discriminada con etiquetas literales y narrowing.
+  - `angular-developer`: skill leída; no se usó referencia adicional porque esta tarea solo declara tipos TypeScript y no emplea APIs de Angular.
+  - `cmc-architecture`: skill leída; modelos colocados en `shared/models`, sin dependencias ni imports.
+  - Contrato: `contracts/openapi.yaml`, schemas `DailyAttendance`, `CheckIn`, `CheckOut`, `Attendance`, y respuestas de `/daily-attendance` y `/save-attendance`. Confirmado que los campos requeridos son obligatorios; `middleName`, `secondLastName`, los IDs de contactos de `Attendance` y `checkedOutAt` de ambas respuestas aceptan `null`. Los formatos de fecha/fecha-hora y UUID se representan como `string`.
+- **Evidencia de verificación**:
+  - `bash scripts/verify-all.sh`: PASS al ejecutarlo con Git Bash instalado (`C:\Program Files\Git\bin\bash.exe`); lint y fronteras, Jest, build web SSR y build Android completaron.
+  - `npm test -- --ci`: PASS, 2 suites y 5 pruebas.
+  - `npm run build`: PASS; bundle inicial del navegador 464.22 kB raw (122.52 kB estimado transferido).
+  - `npm run build:android`: PASS; bundle inicial 429.44 kB raw (112.01 kB estimado transferido).
+  - `npm exec tsc -- --noEmit -p tsconfig.app.json`: PASS, compilación TypeScript estricta.
+  - `npm run test:e2e`: SKIP (no requerido; no se modificó UI ni flujo de usuario).
+- **Riesgos, supuestos o bloqueos**: Ninguno. El alias local `bash` resolvió a WSL sin `/bin/bash`; se ejecutó el gate requerido con Git Bash y pasó.

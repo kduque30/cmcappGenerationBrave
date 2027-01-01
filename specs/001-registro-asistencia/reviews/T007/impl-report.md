@@ -1,0 +1,17 @@
+### Reporte de implementación: T007
+- **Resumen**: El interceptor compara origen y límite de ruta normalizados y falla cerrado ante URL inválidas. Resuelve referencias relativas contra la base del documento, no contra la API. Limpia la sesión solo ante 401 de la API; se agregaron pruebas sin backend.
+- **Estado base de archivos permitidos**: `api.interceptor.ts` sin cambios; `api.interceptor.spec.ts` modificado previamente por T005 (dos fixtures con `expiresIn`), preservado; `impl-report.md` inexistente. No se afirma estado global limpio.
+- **Archivos modificados**: `git diff --stat` para archivos versionados: `api.interceptor.spec.ts | 138`, `api.interceptor.ts | 20`; 2 archivos, 155 inserciones y 3 eliminaciones, incluidos los cambios previos de T005. Además se creó este informe, inicialmente no versionado.
+- **Referencias consultadas**:
+  - Context7: Angular 22, interceptor funcional y HttpTestingController; Jest 30, `it.each`; MDN, resolución de URL.
+  - `angular-developer`: `http-client.md`, `testing-fundamentals.md` (prevalece Jest según constitución).
+  - `cmc-architecture`: cambios en `core/http`, sin nuevos cruces de capas.
+  - Constitución 1.5.0, spec historia 1 y FR-001/002, contrato `/login` y APIs protegidas.
+- **Evidencia de verificación**:
+  - `bash scripts/verify-all.sh` por Git Bash: PASS, lint y cuatro gates.
+  - `npm test -- --ci`: PASS, 4 suites y 63 pruebas; advertencias TS151001 de ts-jest.
+  - `npm run build`: PASS, initial total 464.45 kB.
+  - `npm run build:android`: PASS, initial total 429.66 kB.
+  - `npx tsc --noEmit -p tsconfig.spec.json`: PASS.
+  - `npm run test:e2e`: SKIP, sin cambios de UI según handoff.
+- **Riesgos, supuestos o bloqueos**: Las URL relativas se comparan usando `DOCUMENT.baseURI`; si no se pueden resolver, no reciben credenciales. La navegación a login queda fuera del alcance de T007.

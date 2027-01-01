@@ -1,0 +1,25 @@
+<div class="request-state">
+  @switch (state()) {
+    @case ('loading') {
+      <div role="status" aria-live="polite">
+        <ion-spinner aria-hidden="true" />
+        <p>Cargando información…</p>
+      </div>
+    }
+    @case ('empty') {
+      <p role="status" aria-live="polite">No hay resultados para mostrar.</p>
+    }
+    @case ('error') {
+      <p role="status" aria-live="polite">
+        No se pudo confirmar el resultado. Comprueba el estado antes de reintentar.
+      </p>
+      <ion-button type="button" (click)="retry.emit()">Reintentar</ion-button>
+    }
+    @case ('offline') {
+      <p role="status" aria-live="polite">
+        Sin conexión. Comprueba la conexión antes de continuar.
+      </p>
+      <ion-button type="button" (click)="retry.emit()">Reintentar</ion-button>
+    }
+  }
+</div>

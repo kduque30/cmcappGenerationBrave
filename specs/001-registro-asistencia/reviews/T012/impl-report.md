@@ -1,0 +1,23 @@
+### Reporte de implementación: T012
+- **Resumen**: Se añadieron mocks HTTP para los DTO de creación de niño con contactos y de contacto. Ambas solicitudes verifican POST, URL, cuerpo, respuesta simulada tras `flush` y error 409 sin éxito. No prueban persistencia ni acceso a un backend.
+- **Archivos modificados**: dos archivos nuevos no rastreados: `src/app/core/http/create-api-contract.spec.ts` y este informe. `git diff --stat` no incluye archivos no rastreados.
+- **Baseline de paths permitidos**: antes de editar, `git status --short --untracked-files=all` y `git diff` acotados a ambos paths no mostraron cambios; `Test-Path` confirmó que ninguno existía.
+- **Cobertura complementaria preexistente de T008**, no atribuida a T012:
+  - `/login` y `/logout`: `src/app/core/http/auth-api.service.spec.ts`.
+  - `/search-children`: `src/app/core/http/child-search-api.service.spec.ts`.
+  - `/daily-attendance` y `/save-attendance`: `src/app/core/http/attendance-api.service.spec.ts`.
+  - `/relationship-types`: `src/app/core/http/relationship-types-api.service.spec.ts`.
+- **Referencias consultadas**:
+  - Context7: Angular `HttpTestingController`, `provideHttpClientTesting`, `flush` y `verify`; Jest 30 funciones mock y aserciones.
+  - `angular-developer`: `testing-fundamentals.md` y `http-client.md`; se usa Jest conforme a la constitución.
+  - `cmc-architecture`: prueba en `core/http`, DTOs desde `shared`, base mediante `API_BASE_URL`; sin cambios de producción.
+  - `spec.md`: historias 2 y 3, FR-009 y FR-010; `contracts/openapi.yaml`: endpoints y esquemas de creación.
+- **Evidencia de verificación**:
+  - `npx tsc --noEmit -p tsconfig.spec.json`: PASS.
+  - Jest aislado: PASS, 4 casos (dos respuestas simuladas y dos errores 409).
+  - `bash scripts/verify-all.sh` mediante Git Bash: PASS, incluido lint.
+  - `npm test -- --ci`: PASS, 10 suites y 103 pruebas.
+  - `npm run build`: PASS, initial 464.45 kB.
+  - `npm run build:android`: PASS, initial 429.66 kB.
+  - `npm run test:e2e`: SKIP; tarea de mocks HTTP sin cambios de pantallas ni flujos.
+- **Riesgos, supuestos o bloqueos**: Jest emite advertencias preexistentes de `ts-jest` sobre `esModuleInterop`. T003 sigue sin validar y no es dependencia de estas pruebas. Los mocks no demuestran comportamiento del backend.

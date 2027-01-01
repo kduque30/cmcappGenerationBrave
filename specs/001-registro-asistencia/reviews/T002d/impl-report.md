@@ -1,0 +1,16 @@
+### Reporte de implementación: T002d
+- **Resumen**: DTO compartidos para crear niños y contactos y para las respuestas 200. Se conserva la distinción entre campos opcionales y nullable, sin validaciones de runtime.
+- **Archivos modificados**: `src/app/shared/models/child-creation.ts` (nuevo, 30 líneas); este reporte (nuevo). `git diff --stat` no incluye archivos no rastreados; los cambios rastreados existentes son ajenos a esta tarea.
+- **Referencias consultadas**:
+  - Context7: TypeScript 6.0.2, propiedades opcionales y `strictNullChecks`.
+  - `angular-developer`: `SKILL.md` y `references/naming-conventions.md`.
+  - `cmc-architecture`: modelos sin estado en `shared/models`; sin imports ni cambios de fronteras.
+  - `spec.md` (US2-AS3, US3, FR-009 y FR-010), `plan.md`, `tasks.md`, `data-model.md` y `contracts/openapi.yaml` (operaciones y schemas indicados).
+- **Evidencia de verificación**:
+  - `bash scripts/verify-all.sh` mediante Git Bash: PASS, incluyendo lint.
+  - `npm test -- --ci`: PASS, 2 suites y 5 pruebas; advertencia informativa de ts-jest sobre `esModuleInterop`.
+  - `npm run build`: PASS, initial 464.22 kB.
+  - `npm run build:android`: PASS, initial 429.44 kB.
+  - `npx tsc --strict --noEmit --skipLibCheck --ignoreConfig src/app/shared/models/child-creation.ts`: PASS.
+  - `npm run test:e2e`: SKIP; tarea sin pantallas ni flujos, conforme al handoff.
+- **Riesgos, supuestos o bloqueos**: Los límites y formatos del contrato no se garantizan en runtime mediante tipos TypeScript.
