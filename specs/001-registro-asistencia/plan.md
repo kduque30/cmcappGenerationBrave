@@ -64,15 +64,22 @@ error/conexión y flujos P1/P2
 
 ### Gate posterior al diseño
 
-**Post-design gate result**: PENDIENTE para la lectura del contacto de retirada (T046).
+**Post-design gate result**: PASS (T046 desbloqueado tras añadir `pickupContactId` a `GET /daily-attendance`).
 
 ### Decisión de implementación: uso del contrato existente
 
 - La ficha y la recuperación de contactos consultan `/search-children?searchId=<childId>`;
-  la historia de la fecha procede de `/daily-attendance`. Mostrar quién retiró al niño
-  (T046) queda bloqueado hasta que una lectura devuelva `Asistencia.pickupContactId`: hoy
-  solo lo devuelve `/save-attendance`, por lo que no se recupera al recargar ni cuando
-  otra educadora registra la salida.
+  la historia de la fecha procede de `/daily-attendance`. `GET /daily-attendance` ya devuelve
+  `pickupContactId: string | null` (requerido y nullable en `contracts/openapi.yaml` y su copia en
+  `specs/001-registro-asistencia/contracts/openapi.yaml`), desbloqueando `T046` para mostrar quién
+  retiró al niño incluso tras recargar o cuando otra educadora registra la salida.
+- Decisiones aprobadas por el usuario (2027-01-01):
+  - **Rutas aprobadas** (para Fase 7 y destino tras login): `/login`, `/attendance`,
+    `/attendance/check-in`, `/attendance/check-in/:childId`, `/attendance/child/:childId`,
+    `/children/register`.
+  - **T029** (recuperación ante fallo de red en `/create-contact`): conservar los datos del
+    formulario y consultar `/search-children?searchId=<childId>` para mostrar los contactos
+    actuales antes de permitir un reintento manual.
 - Tras un alta incierta, una coincidencia por nombre, incluso única y con la misma edad,
   no prueba que se guardó la operación. La búsqueda no devuelve la fecha de nacimiento.
   Se conservan los datos y el resultado queda sin confirmar; el flujo de reintento queda

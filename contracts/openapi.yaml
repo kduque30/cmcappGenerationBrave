@@ -34,7 +34,7 @@ paths:
                   format: password
                   example: ejemplo-de-contrasena
       responses:
-        '200':
+        "200":
           description: Sesión autenticada, sin el objeto user.
           content:
             application/json:
@@ -57,22 +57,22 @@ paths:
                 refresh_token: ejemplo-refresh-token
                 token_type: bearer
                 expires_in: 3600
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
           description: No se pudo iniciar sesión.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '405':
-          $ref: '#/components/responses/MethodNotAllowed'
-        '429':
-          $ref: '#/components/responses/RateLimit'
-        '500':
-          $ref: '#/components/responses/ConfigurationError'
-        '502':
-          $ref: '#/components/responses/ServiceError'
+                $ref: "#/components/schemas/Error"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimit"
+        "500":
+          $ref: "#/components/responses/ConfigurationError"
+        "502":
+          $ref: "#/components/responses/ServiceError"
   /logout:
     post:
       summary: Cerrar sesión
@@ -81,7 +81,7 @@ paths:
       security:
         - bearerAuth: []
       responses:
-        '200':
+        "200":
           description: Sesión cerrada.
           content:
             application/json:
@@ -92,20 +92,20 @@ paths:
                   message:
                     type: string
                     example: Sesión cerrada
-        '401':
+        "401":
           description: Token de acceso ausente, inválido o expirado.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '405':
-          $ref: '#/components/responses/MethodNotAllowed'
-        '429':
-          $ref: '#/components/responses/RateLimit'
-        '500':
-          $ref: '#/components/responses/ConfigurationError'
-        '502':
-          $ref: '#/components/responses/ServiceError'
+                $ref: "#/components/schemas/Error"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimit"
+        "500":
+          $ref: "#/components/responses/ConfigurationError"
+        "502":
+          $ref: "#/components/responses/ServiceError"
   /create-child-with-contact:
     post:
       summary: Registrar un niño y sus contactos
@@ -135,7 +135,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateChildWithContact'
+              $ref: "#/components/schemas/CreateChildWithContact"
             examples:
               conOpcionales:
                 summary: Varios contactos y campos opcionales
@@ -144,33 +144,33 @@ paths:
                   childMiddleName: Ángel
                   childLastName: Muñoz
                   childSecondLastName: Pérez
-                  childBirthDate: '2020-01-01'
+                  childBirthDate: "2020-01-01"
                   contacts:
                     - firstName: María
                       middleName: Elena
                       lastName: Peña
                       secondLastName: López
-                      phone: '987654321'
+                      phone: "987654321"
                       relationshipTypeId: 1
                     - firstName: Juan
                       middleName: null
                       lastName: Muñoz
                       secondLastName: null
-                      phone: '123456789'
+                      phone: "123456789"
                       relationshipTypeId: 2
               soloObligatorios:
                 summary: Solo campos obligatorios
                 value:
                   childFirstName: José
                   childLastName: Muñoz
-                  childBirthDate: '2020-01-01'
+                  childBirthDate: "2020-01-01"
                   contacts:
                     - firstName: María
                       lastName: Peña
-                      phone: '123456789'
+                      phone: "123456789"
                       relationshipTypeId: 1
       responses:
-        '200':
+        "200":
           description: Niño creado y contactos asociados; los ID conservan el orden recibido.
           content:
             application/json:
@@ -202,25 +202,25 @@ paths:
                     child_id: 00000000-0000-0000-0000-000000000101
                     contact_ids:
                       - 00000000-0000-0000-0000-000000000201
-        '400':
+        "400":
           description: Solicitud inválida o contactos duplicados en el mismo arreglo.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
               example:
                 error: La solicitud contiene contactos duplicados
-        '401':
+        "401":
           description: Token ausente, inválido o expirado. La respuesta puede proceder del gateway de Supabase.
-        '403':
+        "403":
           description: El usuario no tiene permisos para ejecutar la RPC.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '405':
-          $ref: '#/components/responses/MethodNotAllowed'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
           description: |
             El infante ya existe, un teléfono ya está asociado a otro contacto
             del infante, hay varios contactos coincidentes o los datos
@@ -230,15 +230,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
               example:
                 error: El infante ya existe
-        '429':
-          $ref: '#/components/responses/RateLimit'
-        '500':
-          $ref: '#/components/responses/ConfigurationError'
-        '502':
-          $ref: '#/components/responses/ServiceError'
+        "429":
+          $ref: "#/components/responses/RateLimit"
+        "500":
+          $ref: "#/components/responses/ConfigurationError"
+        "502":
+          $ref: "#/components/responses/ServiceError"
   /create-contact:
     post:
       summary: Crear o asociar un contacto a un infante existente
@@ -250,10 +250,7 @@ paths:
         nombres y espacios extremos; se respetan las tildes y los espacios
         internos. Si existe uno, lo asocia sin modificar sus datos; si no
         existe, lo crea y asocia en una transacción.
-        Cada infante admite un máximo de 10 contactos asociados. Si una nueva
-        asociación supera ese límite, devuelve 409 sin crear ni asociar el contacto.
-        Si ya está asociado, devuelve su ID sin cambiar el parentesco, incluso
-        si el infante ya tiene 10 contactos.
+        Si ya está asociado, devuelve su ID sin cambiar el parentesco.
         Si hay varios contactos coincidentes, devuelve un error de ambigüedad.
         Esta lógica se aplica a este servicio, no a otras escrituras.
         Si falla la comunicación, confirma si se creó el registro antes de
@@ -274,17 +271,17 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateContactForChild'
+              $ref: "#/components/schemas/CreateContactForChild"
             example:
               childId: 00000000-0000-0000-0000-000000000101
               firstName: María
               middleName: Elena
               lastName: Peña
               secondLastName: López
-              phone: '123456789'
+              phone: "123456789"
               relationshipTypeId: 1
       responses:
-        '200':
+        "200":
           description: Contacto creado o reutilizado y asociado.
           content:
             application/json:
@@ -297,30 +294,30 @@ paths:
                     format: uuid
               example:
                 contact_id: 00000000-0000-0000-0000-000000000201
-        '400':
+        "400":
           description: Solicitud inválida.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
               example:
                 error: childId debe ser un UUID válido
-        '401':
+        "401":
           description: Token ausente, inválido o expirado; el gateway puede devolver su propio formato de error.
-        '403':
+        "403":
           description: El usuario no tiene permisos para registrar.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '405':
-          $ref: '#/components/responses/MethodNotAllowed'
-        '409':
-          description: El infante o parentesco no existe, el teléfono ya pertenece a otro contacto del infante, hay varios contactos coincidentes o se supera el límite de 10 contactos asociados.
+                $ref: "#/components/schemas/Error"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          description: El infante o parentesco no existe, el teléfono ya pertenece a otro contacto del infante, o hay varios contactos coincidentes.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
               examples:
                 infanteInexistente:
                   summary: Infante inexistente
@@ -334,16 +331,12 @@ paths:
                   summary: Teléfono ya asociado al infante
                   value:
                     error: El teléfono ya está asociado a otro contacto del infante
-                limiteContactos:
-                  summary: Límite de contactos alcanzado
-                  value:
-                    error: El infante ya tiene 10 contactos asociados
-        '429':
-          $ref: '#/components/responses/RateLimit'
-        '500':
-          $ref: '#/components/responses/ConfigurationError'
-        '502':
-          $ref: '#/components/responses/ServiceError'
+        "429":
+          $ref: "#/components/responses/RateLimit"
+        "500":
+          $ref: "#/components/responses/ConfigurationError"
+        "502":
+          $ref: "#/components/responses/ServiceError"
   /search-children:
     get:
       summary: Buscar infantes
@@ -359,6 +352,8 @@ paths:
         registro, es false. checked_out_at no modifica este valor.
         deliveryContactId identifica el contacto que entregó al infante hoy;
         es null si no hay asistencia de hoy o falta en un registro histórico.
+        Con searchId, pickup_contact_id identifica el contacto que retiró al
+        infante hoy; se omite si no tiene valor o no hay asistencia de hoy.
         El frontend configura el tamaño de página con limit. Si hasMore es
         true, puede solicitar la siguiente página con offset igual al offset
         actual más la cantidad de resultados recibidos.
@@ -402,14 +397,14 @@ paths:
             default: 0
           example: 0
       responses:
-        '200':
+        "200":
           description: Página de coincidencias con search, u objeto del infante con searchId.
           content:
             application/json:
               schema:
                 oneOf:
-                  - $ref: '#/components/schemas/ChildSearchResult'
-                  - $ref: '#/components/schemas/ChildSearchItem'
+                  - $ref: "#/components/schemas/ChildSearchResult"
+                  - $ref: "#/components/schemas/ChildSearchItem"
               example:
                 data:
                   - id: 00000000-0000-0000-0000-000000000101
@@ -426,7 +421,7 @@ paths:
                         middleName: null
                         lastName: Mendoza
                         secondLastName: null
-                        phone: '999888777'
+                        phone: "999888777"
                         relationship:
                           id: 1
                           name: madre
@@ -435,7 +430,7 @@ paths:
                         middleName: null
                         lastName: Morales
                         secondLastName: null
-                        phone: '999888777'
+                        phone: "999888777"
                         relationship:
                           id: 2
                           name: padre
@@ -443,30 +438,30 @@ paths:
                 limit: 1
                 offset: 0
                 hasMore: true
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
           description: Token ausente, inválido o expirado; el gateway puede devolver su propio formato de error.
-        '403':
+        "403":
           description: El usuario no tiene permisos para ejecutar la búsqueda.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: No existe un infante con el searchId indicado.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '405':
-          $ref: '#/components/responses/MethodNotAllowed'
-        '429':
-          $ref: '#/components/responses/RateLimit'
-        '500':
-          $ref: '#/components/responses/ConfigurationError'
-        '502':
-          $ref: '#/components/responses/ServiceError'
+                $ref: "#/components/schemas/Error"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimit"
+        "500":
+          $ref: "#/components/responses/ConfigurationError"
+        "502":
+          $ref: "#/components/responses/ServiceError"
   /save-attendance:
     put:
       summary: Registrar la entrada o salida de un infante
@@ -484,8 +479,8 @@ paths:
           application/json:
             schema:
               oneOf:
-                - $ref: '#/components/schemas/CheckIn'
-                - $ref: '#/components/schemas/CheckOut'
+                - $ref: "#/components/schemas/CheckIn"
+                - $ref: "#/components/schemas/CheckOut"
             examples:
               checkIn:
                 value:
@@ -500,46 +495,46 @@ paths:
                   attendanceCode: A12
                   pickupContactId: 00000000-0000-0000-0000-000000000201
       responses:
-        '200':
+        "200":
           description: Asistencia guardada.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Attendance'
-        '400':
+                $ref: "#/components/schemas/Attendance"
+        "400":
           description: Solicitud inválida o contacto de retiro no asociado al infante.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Token ausente, inválido o expirado.
-        '403':
+        "403":
           description: El usuario no tiene permisos para registrar asistencia.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: El infante no existe o no tiene entrada registrada hoy.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '405':
-          $ref: '#/components/responses/MethodNotAllowed'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
           description: Entrada repetida, código en uso o incorrecto, o salida ya registrada.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          $ref: '#/components/responses/RateLimit'
-        '500':
-          $ref: '#/components/responses/ConfigurationError'
-        '502':
-          $ref: '#/components/responses/ServiceError'
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/RateLimit"
+        "500":
+          $ref: "#/components/responses/ConfigurationError"
+        "502":
+          $ref: "#/components/responses/ServiceError"
   /daily-attendance:
     get:
       summary: Listar los infantes que asistieron en una fecha
@@ -557,32 +552,32 @@ paths:
           schema:
             type: string
             format: date
-          example: '2026-12-28'
+          example: "2026-12-28"
       responses:
-        '200':
+        "200":
           description: Asistencia de la fecha; data está vacío si no hay registros.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DailyAttendance'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
+                $ref: "#/components/schemas/DailyAttendance"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
           description: Token ausente, inválido o expirado.
-        '403':
+        "403":
           description: El usuario no tiene permisos para consultar la asistencia.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '405':
-          $ref: '#/components/responses/MethodNotAllowed'
-        '429':
-          $ref: '#/components/responses/RateLimit'
-        '500':
-          $ref: '#/components/responses/ConfigurationError'
-        '502':
-          $ref: '#/components/responses/ServiceError'
+                $ref: "#/components/schemas/Error"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimit"
+        "500":
+          $ref: "#/components/responses/ConfigurationError"
+        "502":
+          $ref: "#/components/responses/ServiceError"
   /relationship-types:
     get:
       summary: Listar los parentescos permitidos
@@ -591,28 +586,28 @@ paths:
       security:
         - bearerAuth: []
       responses:
-        '200':
+        "200":
           description: Lista de parentescos; data está vacío si no hay tipos configurados.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RelationshipTypes'
-        '401':
+                $ref: "#/components/schemas/RelationshipTypes"
+        "401":
           description: Token ausente, inválido o expirado.
-        '403':
+        "403":
           description: El usuario no tiene permisos para consultar los parentescos.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '405':
-          $ref: '#/components/responses/MethodNotAllowed'
-        '429':
-          $ref: '#/components/responses/RateLimit'
-        '500':
-          $ref: '#/components/responses/ConfigurationError'
-        '502':
-          $ref: '#/components/responses/ServiceError'
+                $ref: "#/components/schemas/Error"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimit"
+        "500":
+          $ref: "#/components/responses/ConfigurationError"
+        "502":
+          $ref: "#/components/responses/ServiceError"
 components:
   securitySchemes:
     bearerAuth:
@@ -631,7 +626,18 @@ components:
           type: array
           items:
             type: object
-            required: [childId, firstName, middleName, lastName, secondLastName, inClass, createdAt, checkedOutAt]
+            required:
+              [
+                childId,
+                firstName,
+                middleName,
+                lastName,
+                secondLastName,
+                inClass,
+                createdAt,
+                checkedOutAt,
+                pickupContactId,
+              ]
             properties:
               childId:
                 type: string
@@ -655,6 +661,11 @@ components:
                 type: string
                 format: date-time
                 nullable: true
+              pickupContactId:
+                type: string
+                format: uuid
+                nullable: true
+                description: ID del contacto que retiró al infante; null si sigue en aula o no está registrado.
     RelationshipTypes:
       type: object
       required: [data]
@@ -684,7 +695,7 @@ components:
           format: uuid
         attendanceCode:
           type: string
-          pattern: '^[A-Za-z0-9]{1,8}$'
+          pattern: "^[A-Za-z0-9]{1,8}$"
         deliveryContactId:
           type: string
           format: uuid
@@ -701,14 +712,24 @@ components:
           format: uuid
         attendanceCode:
           type: string
-          pattern: '^[A-Za-z0-9]{1,8}$'
+          pattern: "^[A-Za-z0-9]{1,8}$"
         pickupContactId:
           type: string
           format: uuid
           description: Contacto asociado al infante que lo retira.
     Attendance:
       type: object
-      required: [childId, classDate, attendanceCode, deliveryContactId, pickupContactId, inClass, createdAt, checkedOutAt]
+      required:
+        [
+          childId,
+          classDate,
+          attendanceCode,
+          deliveryContactId,
+          pickupContactId,
+          inClass,
+          createdAt,
+          checkedOutAt,
+        ]
       properties:
         childId:
           type: string
@@ -743,19 +764,19 @@ components:
         childMiddleName: Ángel
         childLastName: Muñoz
         childSecondLastName: Pérez
-        childBirthDate: '2020-01-01'
+        childBirthDate: "2020-01-01"
         contacts:
           - firstName: María
             middleName: Elena
             lastName: Peña
             secondLastName: López
-            phone: '987654321'
+            phone: "987654321"
             relationshipTypeId: 1
           - firstName: Juan
             middleName: null
             lastName: Muñoz
             secondLastName: null
-            phone: '123456789'
+            phone: "123456789"
             relationshipTypeId: 2
       required:
         - childFirstName
@@ -786,7 +807,7 @@ components:
           minItems: 1
           maxItems: 10
           items:
-            $ref: '#/components/schemas/CreateContact'
+            $ref: "#/components/schemas/CreateContact"
     CreateContact:
       type: object
       additionalProperties: false
@@ -856,7 +877,7 @@ components:
         data:
           type: array
           items:
-            $ref: '#/components/schemas/ChildSearchItem'
+            $ref: "#/components/schemas/ChildSearchItem"
         total:
           type: integer
           minimum: 0
@@ -873,7 +894,18 @@ components:
           description: Indica si hay más resultados después de la página consultada.
     ChildSearchItem:
       type: object
-      required: [id, firstName, middleName, lastName, secondLastName, age, inClass, deliveryContactId, contacts]
+      required:
+        [
+          id,
+          firstName,
+          middleName,
+          lastName,
+          secondLastName,
+          age,
+          inClass,
+          deliveryContactId,
+          contacts,
+        ]
       properties:
         id:
           type: string
@@ -899,14 +931,27 @@ components:
           format: uuid
           nullable: true
           description: ID del contacto que entregó al infante hoy en Panamá; null si no está registrado.
+        pickup_contact_id:
+          type: string
+          format: uuid
+          description: Solo con searchId; ID del contacto que retiró al infante hoy en Panamá, omitido si no está registrado.
         contacts:
           type: array
           description: Todos los contactos del infante; puede estar vacío.
           items:
-            $ref: '#/components/schemas/ChildSearchContact'
+            $ref: "#/components/schemas/ChildSearchContact"
     ChildSearchContact:
       type: object
-      required: [id, firstName, middleName, lastName, secondLastName, phone, relationship]
+      required:
+        [
+          id,
+          firstName,
+          middleName,
+          lastName,
+          secondLastName,
+          phone,
+          relationship,
+        ]
       properties:
         id:
           type: string
@@ -944,28 +989,28 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/Error'
+            $ref: "#/components/schemas/Error"
     MethodNotAllowed:
       description: Método HTTP no permitido.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/Error'
+            $ref: "#/components/schemas/Error"
     RateLimit:
       description: Demasiados intentos.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/Error'
+            $ref: "#/components/schemas/Error"
     ConfigurationError:
       description: Falta la configuración del servidor.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/Error'
+            $ref: "#/components/schemas/Error"
     ServiceError:
       description: El servicio de Supabase no está disponible o devolvió una respuesta inválida.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/Error'
+            $ref: "#/components/schemas/Error"

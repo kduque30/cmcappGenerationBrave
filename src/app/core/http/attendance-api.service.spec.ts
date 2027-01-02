@@ -29,11 +29,19 @@ describe('AttendanceApiService', () => {
   it('gets daily attendance for the requested date', () => {
     const response: DailyAttendance = {
       date: '2026-12-28',
-      data: [{
-        childId, firstName: 'Sofía', middleName: null, lastName: 'Morales',
-        secondLastName: null, inClass: true, createdAt: '2026-12-28T13:00:00Z',
-        checkedOutAt: null,
-      }],
+      data: [
+        {
+          childId, firstName: 'Sofía', middleName: null, lastName: 'Morales',
+          secondLastName: null, inClass: true, createdAt: '2026-12-28T13:00:00Z',
+          checkedOutAt: null, pickupContactId: null,
+        },
+        {
+          childId: '00000000-0000-0000-0000-000000000102', firstName: 'Mateo',
+          middleName: null, lastName: 'Rivera', secondLastName: null, inClass: false,
+          createdAt: '2026-12-28T13:15:00Z', checkedOutAt: '2026-12-28T15:00:00Z',
+          pickupContactId: contactId,
+        },
+      ],
     };
     const next = jest.fn();
     api.getDailyAttendance(response.date).subscribe(next);
