@@ -12,7 +12,11 @@ import {
   DailyAttendance,
   DailyAttendanceEntry,
 } from '@shared/models/attendance';
-import { ChildSearchItem, ChildSearchResult } from '@shared/models/child-search';
+import {
+  CreateContactForChild,
+  CreateContactResponse,
+} from '@shared/models/child-creation';
+import { ChildSearchContact, ChildSearchItem, ChildSearchResult } from '@shared/models/child-search';
 import { RelationshipTypes } from '@shared/models/api';
 import {
   ATTENDANCE_CODE_LENGTH,
@@ -1282,6 +1286,363 @@ describe('AttendanceFacade', () => {
       expect(facade.checkInStatus()).toBe('error');
       expect(facade.checkInError()).not.toBeNull();
       http.expectNone(saveAttendanceUrl);
+    });
+  });
+
+  describe('createContact & uncertain recovery', () => {
+    const createContactUrl = `${base}/create-contact`;
+    const childId = '00000000-0000-0000-0000-000000000101';
+    const newContactId = '00000000-0000-0000-0000-000000000299';
+
+    const contactRequest: CreateContactForChild = {
+      childId,
+      firstName: 'María',
+      middleName: 'Elena',
+      lastName: 'Peña',
+      secondLastName: 'López',
+      phone: '666555444',
+      relationshipTypeId: 1,
+    };
+
+    const makeContact = (id: string, overrides: Partial<ChildSearchContact> = {}): ChildSearchContact => ({
+      id,
+      firstName: 'Contacto',
+      middleName: null,
+      lastName: 'Prueba',
+      secondLastName: null,
+      phone: '999000111',
+      relationship: { id: 1, name: 'madre' },
+      ...overrides,
+    });
+
+    const seedSelectedChild = (contacts: ChildSearchContact[], id = childId) => {
+      const child = makeChildItem(id, { contacts });
+      facade.loadChildById(id);
+      http.expectOne((r) => r.url === searchUrl).flush(child);
+      http.expectOne((r) => r.url === dailyAttendanceUrl).flush({
+        date: '2027-01-01',
+        data: [],
+      } satisfies DailyAttendance);
+      return child;
+    };
+
+    it('creates a contact on 200, calls onSuccess immediately, and refreshes selectedChild contacts', () => {
+      const existingContact = makeContact(contactId, { firstName: 'Carla' });
+      const createdContact = makeContact(newContactId, {
+        firstName: 'María',
+        lastName: 'Peña',
+        phone: '666555444',
+      });
+      seedSelectedChild([existingContact]);
+
+      const onSuccess = jest.fn();
+      facade.createContact(contactRequest, onSuccess);
+
+      expect(facade.createContactStatus()).toBe('submitting');
+      expect(facade.createContactError()).toBeNull();
+      expect(facade.createdContactId()).toBeNull();
+      expect(facade.uncertainContactDraft()).toBeNull();
+      expect(facade.recoveryContacts()).toEqual([]);
+      expect(facade.recoveryCheckFailed()).toBe(false);
+
+      const postReq = http.expectOne(createContactUrl);
+      expect(postReq.request.method).toBe('POST');
+      expect(postReq.request.headers.get('Authorization')).toBe(expectedAuthHeader);
+      expect(postReq.request.body).toEqual(contactRequest);
+
+      postReq.flush({ contact_id: newContactId } satisfies CreateContactResponse);
+
+      // onSuccess runs before the background searchById refresh completes
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+      expect(onSuccess).toHaveBeenCalledWith(newContactId);
+      expect(facade.createContactStatus()).toBe('success');
+      expect(facade.createdContactId()).toBe(newContactId);
+      expect(facade.uncertainContactDraft()).toBeNull();
+
+      const refreshReq = http.expectOne((r) => r.url === searchUrl);
+      expect(refreshReq.request.method).toBe('GET');
+      expect(refreshReq.request.params.get('searchId')).toBe(childId);
+
+      refreshReq.flush(
+        makeChildItem(childId, { contacts: [existingContact, createdContact] }),
+      );
+
+      expect(facade.selectedChild()?.contacts).toEqual([existingContact, createdContact]);
+    });
+
+    it('blocks creation locally when the selected child already has 10 contacts', () => {
+      const tenContacts = Array.from({ length: MAX_CHILD_CONTACTS }, (_, index) =>
+        makeContact(`00000000-0000-0000-0000-${String(201 + index).padStart(12, '0')}`),
+      );
+      seedSelectedChild(tenContacts);
+
+      const onSuccess = jest.fn();
+      facade.createContact(contactRequest, onSuccess);
+
+      http.expectNone(createContactUrl);
+      expect(onSuccess).not.toHaveBeenCalled();
+      expect(facade.createContactStatus()).toBe('error');
+      expect(facade.createContactError()).toBe(
+        'El infante ya alcanzó el límite de 10 contactos autorizados.',
+      );
+      expect(facade.uncertainContactDraft()).toBeNull();
+    });
+
+    it('blocks duplicate concurrent submissions while submitting', () => {
+      facade.createContact(contactRequest);
+      expect(facade.createContactStatus()).toBe('submitting');
+
+      facade.createContact({ ...contactRequest, firstName: 'Otro' });
+
+      const requests = http.match(createContactUrl);
+      expect(requests).toHaveLength(1);
+      expect(requests[0].request.body).toEqual(contactRequest);
+
+      requests[0].flush({ contact_id: newContactId } satisfies CreateContactResponse);
+      http.expectOne((r) => r.url === searchUrl).flush(makeChildItem(childId));
+      expect(facade.createContactStatus()).toBe('success');
+    });
+
+    it.each([
+      [
+        'duplicate phone',
+        'El teléfono ya está asociado a otro contacto del infante',
+        'teléfono',
+      ],
+      [
+        '10-contact limit',
+        'El infante ya alcanzó el límite de 10 contactos autorizados',
+        '10 contactos',
+      ],
+      [
+        'ambiguous contacts (varios contactos)',
+        'Hay varios contactos con los mismos datos',
+        'varios contactos',
+      ],
+      [
+        'ambiguous contacts (ambigüedad)',
+        'Error de ambigüedad al buscar contacto',
+        'varios contactos',
+      ],
+      [
+        'generic conflict',
+        'El parentesco no existe',
+        'conflicto',
+      ],
+    ])(
+      'maps HTTP 409 (%s) to a friendly error without uncertain state or retry',
+      (_label, backendMessage, expectedFragment) => {
+        const onSuccess = jest.fn();
+        facade.createContact(contactRequest, onSuccess);
+
+        http
+          .expectOne(createContactUrl)
+          .flush({ error: backendMessage }, { status: 409, statusText: 'Conflict' });
+
+        http.expectNone(createContactUrl);
+        http.expectNone((r) => r.url === searchUrl);
+        expect(onSuccess).not.toHaveBeenCalled();
+        expect(facade.createContactStatus()).toBe('error');
+        expect(facade.createContactError()?.toLowerCase()).toContain(expectedFragment);
+        expect(facade.uncertainContactDraft()).toBeNull();
+        expect(facade.recoveryContacts()).toEqual([]);
+        expect(facade.recoveryCheckFailed()).toBe(false);
+      },
+    );
+
+    it.each([
+      [400, 'Bad Request', 'childId debe ser un UUID válido'],
+      [401, 'Unauthorized', 'Token inválido'],
+      [403, 'Forbidden', 'Sin permisos'],
+      [429, 'Too Many Requests', 'Demasiados intentos'],
+    ])(
+      'maps HTTP %s to a safe Spanish error without uncertain state or retry',
+      (status, statusText, rawError) => {
+        const onSuccess = jest.fn();
+        facade.createContact(contactRequest, onSuccess);
+
+        http.expectOne(createContactUrl).flush({ error: rawError }, { status, statusText });
+
+        http.expectNone(createContactUrl);
+        http.expectNone((r) => r.url === searchUrl);
+        expect(onSuccess).not.toHaveBeenCalled();
+        expect(facade.createContactStatus()).toBe('error');
+        expect(facade.createContactError()).toBeTruthy();
+        expect(facade.createContactError()).not.toBe(rawError);
+        expect(facade.uncertainContactDraft()).toBeNull();
+        expect(facade.recoveryCheckFailed()).toBe(false);
+      },
+    );
+
+    it.each([
+      ['network failure (status 0)', 'network'],
+      ['server error (status 502)', '502'],
+    ] as const)(
+      'does not auto-retry on uncertain %s, checks /search-children?searchId, and exposes recoveryContacts',
+      (_label, mode) => {
+        const initialContact = makeContact(contactId, { firstName: 'Carla' });
+        const recoveredContact = makeContact(newContactId, {
+          firstName: 'María',
+          lastName: 'Peña',
+          phone: '666555444',
+        });
+        seedSelectedChild([initialContact]);
+
+        const onSuccess = jest.fn();
+        facade.createContact(contactRequest, onSuccess);
+
+        const postReq = http.expectOne(createContactUrl);
+        if (mode === 'network') {
+          postReq.error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+        } else {
+          postReq.flush({ error: 'Bad Gateway' }, { status: 502, statusText: 'Bad Gateway' });
+        }
+
+        // Must NOT auto-retry POST /create-contact
+        http.expectNone(createContactUrl);
+        expect(onSuccess).not.toHaveBeenCalled();
+        expect(facade.createContactStatus()).toBe('checking');
+        expect(facade.uncertainContactDraft()).toEqual(contactRequest);
+
+        // Blocks duplicate submit while checking
+        facade.createContact({ ...contactRequest, firstName: 'Otro' });
+        http.expectNone(createContactUrl);
+
+        const checkReq = http.expectOne((r) => r.url === searchUrl);
+        expect(checkReq.request.method).toBe('GET');
+        expect(checkReq.request.params.get('searchId')).toBe(childId);
+
+        const refreshedChild = makeChildItem(childId, {
+          contacts: [initialContact, recoveredContact],
+        });
+        checkReq.flush(refreshedChild);
+
+        expect(facade.createContactStatus()).toBe('uncertain');
+        expect(facade.recoveryCheckFailed()).toBe(false);
+        expect(facade.recoveryContacts()).toEqual([initialContact, recoveredContact]);
+        expect(facade.selectedChild()?.contacts).toEqual([initialContact, recoveredContact]);
+        expect(facade.createContactError()).toContain('Revisa los contactos actuales');
+      },
+    );
+
+    it('falls back to existing selectedChild contacts and sets recoveryCheckFailed when verification also fails', () => {
+      const existingContact = makeContact(contactId, { firstName: 'Carla' });
+      seedSelectedChild([existingContact]);
+
+      facade.createContact(contactRequest);
+
+      http
+        .expectOne(createContactUrl)
+        .flush({ error: 'Internal Server Error' }, { status: 500, statusText: 'Server Error' });
+
+      expect(facade.createContactStatus()).toBe('checking');
+
+      http
+        .expectOne((r) => r.url === searchUrl)
+        .error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+
+      http.expectNone(createContactUrl);
+      expect(facade.createContactStatus()).toBe('uncertain');
+      expect(facade.recoveryCheckFailed()).toBe(true);
+      expect(facade.recoveryContacts()).toEqual([existingContact]);
+      expect(facade.uncertainContactDraft()).toEqual(contactRequest);
+      expect(facade.createContactError()).toContain('no se pudo comprobar');
+    });
+
+    it('supports explicit manual retry via confirmManualRetryCreateContact and ignores calls outside uncertain state', () => {
+      // No-op when idle
+      facade.confirmManualRetryCreateContact();
+      http.expectNone(createContactUrl);
+
+      seedSelectedChild([makeContact(contactId)]);
+      const onSuccess = jest.fn();
+      facade.createContact(contactRequest, onSuccess);
+
+      http
+        .expectOne(createContactUrl)
+        .error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+
+      // No-op while still checking
+      facade.confirmManualRetryCreateContact(onSuccess);
+      http.expectNone(createContactUrl);
+
+      http
+        .expectOne((r) => r.url === searchUrl)
+        .flush(makeChildItem(childId, { contacts: [makeContact(contactId)] }));
+
+      expect(facade.createContactStatus()).toBe('uncertain');
+
+      facade.confirmManualRetryCreateContact(onSuccess);
+
+      expect(facade.createContactStatus()).toBe('submitting');
+      expect(facade.uncertainContactDraft()).toBeNull();
+
+      const retryReq = http.expectOne(createContactUrl);
+      expect(retryReq.request.method).toBe('POST');
+      expect(retryReq.request.body).toEqual(contactRequest);
+
+      retryReq.flush({ contact_id: newContactId } satisfies CreateContactResponse);
+
+      expect(facade.createContactStatus()).toBe('success');
+      expect(facade.createdContactId()).toBe(newContactId);
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+      expect(onSuccess).toHaveBeenCalledWith(newContactId);
+
+      http
+        .expectOne((r) => r.url === searchUrl)
+        .flush(makeChildItem(childId, { contacts: [makeContact(contactId), makeContact(newContactId)] }));
+    });
+
+    it('clears uncertain draft and recovery signals on dismissUncertainContact', () => {
+      seedSelectedChild([makeContact(contactId)]);
+      facade.createContact(contactRequest);
+
+      http
+        .expectOne(createContactUrl)
+        .flush({ error: 'Bad Gateway' }, { status: 502, statusText: 'Bad Gateway' });
+      http
+        .expectOne((r) => r.url === searchUrl)
+        .flush(makeChildItem(childId, { contacts: [makeContact(contactId)] }));
+
+      expect(facade.createContactStatus()).toBe('uncertain');
+      expect(facade.uncertainContactDraft()).toEqual(contactRequest);
+
+      facade.dismissUncertainContact();
+
+      expect(facade.createContactStatus()).toBe('idle');
+      expect(facade.createContactError()).toBeNull();
+      expect(facade.createdContactId()).toBeNull();
+      expect(facade.uncertainContactDraft()).toBeNull();
+      expect(facade.recoveryContacts()).toEqual([]);
+      expect(facade.recoveryCheckFailed()).toBe(false);
+    });
+
+    it('invalidates in-flight create and checking responses when resetCreateContactState is called', () => {
+      facade.createContact(contactRequest);
+      const postReq = http.expectOne(createContactUrl);
+
+      facade.resetCreateContactState();
+      expect(facade.createContactStatus()).toBe('idle');
+
+      postReq.flush({ contact_id: newContactId } satisfies CreateContactResponse);
+
+      http.expectNone((r) => r.url === searchUrl);
+      expect(facade.createContactStatus()).toBe('idle');
+      expect(facade.createdContactId()).toBeNull();
+
+      // Also invalidate checking phase
+      facade.createContact(contactRequest);
+      http
+        .expectOne(createContactUrl)
+        .error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+      const checkReq = http.expectOne((r) => r.url === searchUrl);
+
+      facade.resetCreateContactState();
+      checkReq.flush(makeChildItem(childId, { contacts: [makeContact(newContactId)] }));
+
+      expect(facade.createContactStatus()).toBe('idle');
+      expect(facade.recoveryContacts()).toEqual([]);
+      expect(facade.uncertainContactDraft()).toBeNull();
     });
   });
 });

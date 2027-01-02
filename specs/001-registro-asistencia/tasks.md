@@ -63,13 +63,13 @@
 - [X] T020 [P] [US2] Add contract tests for paginated `/search-children` and `/save-attendance` check-in in `src/app/features/attendance/data/attendance.facade.spec.ts`
 - [X] T021 [P] [US2] Add form validation tests for 3-character search and 1-8-character attendance code in `src/app/features/attendance/pages/check-in-step-one/check-in-step-one.spec.ts`
 - [X] T022 [US2] Implement the check-in search facade, paging at 10 results, and state fields `Niño.inClass`, `Niño.deliveryContactId`, and `Niño.contacts` cited from `data-model.md` in `src/app/features/attendance/data/attendance.facade.ts`
-- [ ] T023 [US2] Implement the search page for step 1 with accent-insensitive search and no-second-check-in behavior in `src/app/features/attendance/pages/check-in-step-one/check-in-step-one.ts`
-- [ ] T024 [US2] Implement step 1 template and states for results, no matches, high-confidence match, and offer-to-register in `src/app/features/attendance/pages/check-in-step-one/check-in-step-one.html`
-- [ ] T025 [US2] Implement step 2 read-only `Niño.firstName`, `Niño.middleName`, `Niño.lastName`, `Niño.secondLastName`, and age display from `data-model.md` in `src/app/features/attendance/pages/check-in-step-two/check-in-step-two.ts`
+- [X] T023 [US2] Implement the search page for step 1 with accent-insensitive search and no-second-check-in behavior in `src/app/features/attendance/pages/check-in-step-one/check-in-step-one.ts`
+- [X] T024 [US2] Implement step 1 template and states for results, no matches, high-confidence match, and offer-to-register in `src/app/features/attendance/pages/check-in-step-one/check-in-step-one.html`
+- [X] T025 [US2] Implement step 2 read-only `Niño.firstName`, `Niño.middleName`, `Niño.lastName`, `Niño.secondLastName`, and age display from `data-model.md` in `src/app/features/attendance/pages/check-in-step-two/check-in-step-two.ts`
 - [ ] T026 [US2] Implement existing-contact selection and new-contact fields associated with `Contacto` plus `Contacto.relationship` from `data-model.md` in `src/app/features/attendance/pages/check-in-step-two/check-in-step-two.ts`
 - [ ] T027 [US2] Implement step 2 template, contact options, relationship selector, and save confirmation in `src/app/features/attendance/pages/check-in-step-two/check-in-step-two.html`
-- [ ] T028 [US2] Implement generated `Asistencia.attendanceCode` with 1-8 alphanumeric characters and uniqueness/retry behavior per `data-model.md` in `src/app/features/attendance/data/attendance.facade.ts`
-- [ ] T029 [US2] Implement `/create-contact` recovery and idempotency confirmation before retry in `src/app/features/attendance/data/attendance.facade.ts`
+- [X] T028 [US2] Implement generated `Asistencia.attendanceCode` with 1-8 alphanumeric characters and uniqueness/retry behavior per `data-model.md` in `src/app/features/attendance/data/attendance.facade.ts`
+- [X] T029 [US2] Implement `/create-contact` recovery and idempotency confirmation before retry in `src/app/features/attendance/data/attendance.facade.ts`
 **Checkpoint**: Check-in implementation is ready for route integration. US2 is not complete until its route is reachable and T031 passes in the Phase 7 gate.
 
 ---

@@ -2,10 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { catchError, forkJoin, of } from 'rxjs';
 import { AttendanceApiService } from '@core/http/attendance-api.service';
+import { ChildCreationApiService } from '@core/http/child-creation-api.service';
 import { ChildSearchApiService } from '@core/http/child-search-api.service';
 import { RelationshipTypesApiService } from '@core/http/relationship-types-api.service';
 import { RelationshipType } from '@shared/models/api';
 import { Attendance, DailyAttendance, DailyAttendanceEntry } from '@shared/models/attendance';
+import { CreateContactForChild } from '@shared/models/child-creation';
 import { ChildSearchContact, ChildSearchItem } from '@shared/models/child-search';
 import {
   ATTENDANCE_CODE_PATTERN,
@@ -26,6 +28,13 @@ export type AttendanceSearchStatus = 'idle' | 'loading' | 'ready' | 'empty' | 'e
 export type SelectedChildStatus = 'idle' | 'loading' | 'ready' | 'error' | 'offline' | 'notFound';
 export type RelationshipTypesStatus = 'idle' | 'loading' | 'ready' | 'error' | 'offline';
 export type CheckInStatus = 'idle' | 'submitting' | 'success' | 'error' | 'offline';
+export type CreateContactStatus =
+  | 'idle'
+  | 'submitting'
+  | 'checking'
+  | 'uncertain'
+  | 'success'
+  | 'error';
 
 export interface ChildSearchEntry {
   child: ChildSearchItem;
@@ -64,6 +73,21 @@ const ATTENDANCE_MESSAGES = {
   checkInForbidden: 'No tienes permisos para registrar el ingreso.',
   checkInNotFound: 'No se encontró el infante seleccionado.',
   checkInError: 'No se pudo registrar el ingreso en este momento. Intenta nuevamente.',
+  createContactLimitReached: 'El infante ya alcanzó el límite de 10 contactos autorizados.',
+  createContactDuplicatePhone:
+    'El teléfono ingresado ya está asociado a otro contacto de este infante.',
+  createContactAmbiguous:
+    'Hay varios contactos existentes con los mismos datos. Verifica la información antes de continuar.',
+  createContactConflict:
+    'No se pudo asociar el contacto por un conflicto con el infante o el parentesco.',
+  createContactBadRequest:
+    'Los datos del contacto no son válidos. Revisa la información e intenta nuevamente.',
+  createContactForbidden: 'No tienes permisos para registrar contactos.',
+  createContactError: 'No se pudo registrar el contacto en este momento. Intenta nuevamente.',
+  createContactUncertainCheckOk:
+    'No se recibió confirmación del servidor. Revisa los contactos actuales antes de reintentar manualmente.',
+  createContactUncertainCheckFailed:
+    'No se recibió confirmación del servidor y no se pudo comprobar si el contacto quedó guardado. Revisa más tarde antes de reintentar manualmente.',
 } as const;
 
 const CODE_CONFLICT_PATTERN = /\b(codigo|code)\b/;
@@ -234,9 +258,62 @@ function resolveCheckInHttpError(error: unknown): { status: 'offline' | 'error';
   return { status: 'error', message: ATTENDANCE_MESSAGES.checkInError };
 }
 
+function extractApiErrorMessage(error: HttpErrorResponse): string | null {
+  const body: unknown = error.error;
+  if (typeof body !== 'object' || body === null || !('error' in body)) {
+    return null;
+  }
+
+  const message = (body as { error: unknown }).error;
+  return typeof message === 'string' ? message : null;
+}
+
+function isUncertainHttpError(error: unknown): error is HttpErrorResponse {
+  return error instanceof HttpErrorResponse && (error.status === 0 || error.status >= 500);
+}
+
+function resolveCreateContactConflictMessage(error: HttpErrorResponse): string {
+  const rawMessage = extractApiErrorMessage(error);
+  if (rawMessage !== null) {
+    const normalized = normalizeMessage(rawMessage);
+    if (normalized.includes('telefono')) {
+      return ATTENDANCE_MESSAGES.createContactDuplicatePhone;
+    }
+    if (normalized.includes('10 contactos') || normalized.includes('limite')) {
+      return ATTENDANCE_MESSAGES.createContactLimitReached;
+    }
+    if (normalized.includes('varios contactos') || normalized.includes('ambigu')) {
+      return ATTENDANCE_MESSAGES.createContactAmbiguous;
+    }
+  }
+  return ATTENDANCE_MESSAGES.createContactConflict;
+}
+
+function resolveCreateContactDefiniteErrorMessage(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    if (error.status === 400) {
+      return ATTENDANCE_MESSAGES.createContactBadRequest;
+    }
+    if (error.status === 401) {
+      return ATTENDANCE_MESSAGES.unauthorized;
+    }
+    if (error.status === 403) {
+      return ATTENDANCE_MESSAGES.createContactForbidden;
+    }
+    if (error.status === 409) {
+      return resolveCreateContactConflictMessage(error);
+    }
+    if (error.status === 429) {
+      return ATTENDANCE_MESSAGES.rateLimit;
+    }
+  }
+  return ATTENDANCE_MESSAGES.createContactError;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AttendanceFacade {
   private readonly childSearchApi = inject(ChildSearchApiService);
+  private readonly childCreationApi = inject(ChildCreationApiService);
   private readonly attendanceApi = inject(AttendanceApiService);
   private readonly relationshipTypesApi = inject(RelationshipTypesApiService);
 
@@ -261,6 +338,13 @@ export class AttendanceFacade {
   private readonly _checkInError = signal<string | null>(null);
   private readonly _confirmedAttendance = signal<Attendance | null>(null);
 
+  private readonly _createContactStatus = signal<CreateContactStatus>('idle');
+  private readonly _createContactError = signal<string | null>(null);
+  private readonly _createdContactId = signal<string | null>(null);
+  private readonly _uncertainContactDraft = signal<CreateContactForChild | null>(null);
+  private readonly _recoveryContacts = signal<ChildSearchContact[]>([]);
+  private readonly _recoveryCheckFailed = signal(false);
+
   readonly searchQuery = this._searchQuery.asReadonly();
   readonly searchResults = this._searchResults.asReadonly();
   readonly total = this._total.asReadonly();
@@ -282,6 +366,13 @@ export class AttendanceFacade {
   readonly checkInError = this._checkInError.asReadonly();
   readonly confirmedAttendance = this._confirmedAttendance.asReadonly();
 
+  readonly createContactStatus = this._createContactStatus.asReadonly();
+  readonly createContactError = this._createContactError.asReadonly();
+  readonly createdContactId = this._createdContactId.asReadonly();
+  readonly uncertainContactDraft = this._uncertainContactDraft.asReadonly();
+  readonly recoveryContacts = this._recoveryContacts.asReadonly();
+  readonly recoveryCheckFailed = this._recoveryCheckFailed.asReadonly();
+
   private searchVersion = 0;
   private activeSearchTerm = '';
   private currentOffset = 0;
@@ -291,6 +382,7 @@ export class AttendanceFacade {
   private relationshipTypesLoaded = false;
   private relationshipTypesVersion = 0;
   private checkInVersion = 0;
+  private createContactVersion = 0;
 
   searchChildren(rawTerm: string): void {
     const trimmed = rawTerm.trim();
@@ -505,6 +597,98 @@ export class AttendanceFacade {
     this._confirmedAttendance.set(null);
   }
 
+  resetCreateContactState(): void {
+    this.createContactVersion++;
+    this._createContactStatus.set('idle');
+    this._createContactError.set(null);
+    this._createdContactId.set(null);
+    this._uncertainContactDraft.set(null);
+    this._recoveryContacts.set([]);
+    this._recoveryCheckFailed.set(false);
+  }
+
+  createContact(request: CreateContactForChild, onSuccess?: (contactId: string) => void): void {
+    const currentStatus = this._createContactStatus();
+    if (currentStatus === 'submitting' || currentStatus === 'checking') {
+      return;
+    }
+
+    const currentSelected = this._selectedChild();
+    if (
+      currentSelected?.id === request.childId &&
+      currentSelected.contacts.length >= MAX_CHILD_CONTACTS
+    ) {
+      this._createdContactId.set(null);
+      this._uncertainContactDraft.set(null);
+      this._recoveryContacts.set([]);
+      this._recoveryCheckFailed.set(false);
+      this._createContactError.set(ATTENDANCE_MESSAGES.createContactLimitReached);
+      this._createContactStatus.set('error');
+      return;
+    }
+
+    const requestVersion = ++this.createContactVersion;
+    const draft: CreateContactForChild = { ...request };
+
+    this._createdContactId.set(null);
+    this._createContactError.set(null);
+    this._uncertainContactDraft.set(null);
+    this._recoveryContacts.set([]);
+    this._recoveryCheckFailed.set(false);
+    this._createContactStatus.set('submitting');
+
+    this.childCreationApi.createContact(draft).subscribe({
+      next: (response) => {
+        if (requestVersion !== this.createContactVersion) {
+          return;
+        }
+
+        this._createdContactId.set(response.contact_id);
+        this._createContactError.set(null);
+        this._uncertainContactDraft.set(null);
+        this._recoveryContacts.set([]);
+        this._recoveryCheckFailed.set(false);
+        this._createContactStatus.set('success');
+        this.refreshContactsAfterCreate(draft.childId);
+        onSuccess?.(response.contact_id);
+      },
+      error: (error: unknown) => {
+        if (requestVersion !== this.createContactVersion) {
+          return;
+        }
+
+        if (isUncertainHttpError(error)) {
+          this._uncertainContactDraft.set(draft);
+          this._recoveryContacts.set([]);
+          this._recoveryCheckFailed.set(false);
+          this._createContactError.set(null);
+          this._createContactStatus.set('checking');
+          this.verifyContactsAfterUncertainCreate(draft.childId, requestVersion);
+          return;
+        }
+
+        this._uncertainContactDraft.set(null);
+        this._recoveryContacts.set([]);
+        this._recoveryCheckFailed.set(false);
+        this._createContactError.set(resolveCreateContactDefiniteErrorMessage(error));
+        this._createContactStatus.set('error');
+      },
+    });
+  }
+
+  confirmManualRetryCreateContact(onSuccess?: (contactId: string) => void): void {
+    const draft = this._uncertainContactDraft();
+    if (this._createContactStatus() !== 'uncertain' || draft === null) {
+      return;
+    }
+
+    this.createContact(draft, onSuccess);
+  }
+
+  dismissUncertainContact(): void {
+    this.resetCreateContactState();
+  }
+
   submitCheckIn(
     childId: string,
     deliveryContactId: string,
@@ -668,6 +852,53 @@ export class AttendanceFacade {
           : entry,
       ),
     );
+  }
+
+  private refreshContactsAfterCreate(childId: string): void {
+    const requestChildVersion = this.childLoadVersion;
+    this.childSearchApi
+      .searchById(childId)
+      .pipe(catchError(() => of(null)))
+      .subscribe((item) => {
+        if (item === null || requestChildVersion !== this.childLoadVersion) {
+          return;
+        }
+
+        if (this._selectedChild()?.id === item.id) {
+          this._selectedChild.set(item);
+        }
+      });
+  }
+
+  private verifyContactsAfterUncertainCreate(childId: string, requestVersion: number): void {
+    this.childSearchApi.searchById(childId).subscribe({
+      next: (item) => {
+        if (requestVersion !== this.createContactVersion) {
+          return;
+        }
+
+        if (this._selectedChild()?.id === item.id) {
+          this._selectedChild.set(item);
+        }
+        this._recoveryContacts.set(item.contacts);
+        this._recoveryCheckFailed.set(false);
+        this._createContactError.set(ATTENDANCE_MESSAGES.createContactUncertainCheckOk);
+        this._createContactStatus.set('uncertain');
+      },
+      error: () => {
+        if (requestVersion !== this.createContactVersion) {
+          return;
+        }
+
+        const currentSelected = this._selectedChild();
+        this._recoveryContacts.set(
+          currentSelected?.id === childId ? currentSelected.contacts : [],
+        );
+        this._recoveryCheckFailed.set(true);
+        this._createContactError.set(ATTENDANCE_MESSAGES.createContactUncertainCheckFailed);
+        this._createContactStatus.set('uncertain');
+      },
+    });
   }
 
   private refreshAfterDuplicateCheckIn(childId: string): void {
