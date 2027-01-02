@@ -25,18 +25,18 @@
     </ion-buttons>
     <div class="brand">
       <div class="gv" aria-hidden="true">GV</div>
-      <div class="hcopy">
-        <h1 class="htitle">Generación de Valientes</h1>
-        <p class="hsub">Registro de asistencia · Paso 2 de 2</p>
+      <div class="hc">
+        <h1 class="ht">Generación de Valientes</h1>
+        <p class="hs">Registro de asistencia · Paso 2 de 2</p>
       </div>
     </div>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="page">
-  <main class="shell">
+<ion-content class="pg">
+  <main class="sh">
     @if (invalidChildId()) {
-      <section class="card stack" role="alert" aria-live="polite" aria-labelledby="invalid-id-title">
+      <section class="card stk" role="alert" aria-live="polite" aria-labelledby="invalid-id-title">
         <h2 id="invalid-id-title" class="title">Identificador no válido</h2>
         <p class="err">
           El enlace del infante no tiene un identificador válido. Vuelve a buscar al infante para
@@ -52,6 +52,21 @@
         </ion-button>
       </section>
     } @else {
+      @if (checkInStatus() === 'error' || checkInStatus() === 'offline') {
+        <div
+          class="banner ebox sm"
+          role="alert"
+          aria-live="polite"
+          data-testid="check-in-error-banner"
+        >
+          <p class="m0 err">
+            {{
+              checkInError() ?? 'No se pudo registrar el ingreso en este momento. Intenta nuevamente.'
+            }}
+          </p>
+        </div>
+      }
+
       @switch (selectedChildStatus()) {
         @case ('idle') {
           <section class="card">
@@ -64,7 +79,7 @@
           </section>
         }
         @case ('error') {
-          <section class="card stack">
+          <section class="card stk">
             <app-request-state state="error" (retry)="onRetry()" />
             @if (selectedChildError(); as message) {
               <p class="err" role="alert" aria-live="polite">{{ message }}</p>
@@ -72,7 +87,7 @@
           </section>
         }
         @case ('offline') {
-          <section class="card stack">
+          <section class="card stk">
             <app-request-state state="offline" (retry)="onRetry()" />
             @if (selectedChildError(); as message) {
               <p class="err" role="alert" aria-live="polite">{{ message }}</p>
@@ -81,7 +96,7 @@
         }
         @case ('notFound') {
           <section
-            class="card stack"
+            class="card stk"
             role="alert"
             aria-live="polite"
             aria-labelledby="not-found-title"
@@ -112,18 +127,18 @@
 
           @if (selectedChild()) {
             <section
-              class="card stack"
+              class="card stk"
               data-testid="child-readonly-section"
               aria-labelledby="child-data-heading"
             >
-              <div class="head-row">
+              <div class="hrow">
                 <h2 id="child-data-heading" class="title">Datos del infante</h2>
                 <span class="pill">Solo lectura</span>
               </div>
 
-              <div class="summary">
-                <div class="avatar" aria-hidden="true">{{ childInitials() }}</div>
-                <div class="hcopy scopy">
+              <div class="sum">
+                <div class="av" aria-hidden="true">{{ childInitials() }}</div>
+                <div class="hc sc">
                   <p class="full-name">{{ childFullName() }}</p>
                   <div class="chips">
                     <span class="age">{{ childAge() }}</span>
@@ -134,24 +149,24 @@
                 </div>
               </div>
 
-              <dl class="details">
-                <div class="drow" data-field="firstName">
+              <dl class="dt">
+                <div data-field="firstName">
                   <dt>Primer nombre</dt>
                   <dd>{{ childFirstName() }}</dd>
                 </div>
-                <div class="drow" data-field="middleName">
+                <div data-field="middleName">
                   <dt>Segundo nombre</dt>
                   <dd>{{ childMiddleName() }}</dd>
                 </div>
-                <div class="drow" data-field="lastName">
+                <div data-field="lastName">
                   <dt>Primer apellido</dt>
                   <dd>{{ childLastName() }}</dd>
                 </div>
-                <div class="drow" data-field="secondLastName">
+                <div data-field="secondLastName">
                   <dt>Segundo apellido</dt>
                   <dd>{{ childSecondLastName() }}</dd>
                 </div>
-                <div class="drow" data-field="age">
+                <div data-field="age">
                   <dt>Edad</dt>
                   <dd>{{ childAge() }}</dd>
                 </div>
@@ -162,6 +177,501 @@
                 registro de asistencia.
               </p>
             </section>
+
+            @if (isCheckInSuccess()) {
+              @if (confirmedAttendance(); as attendance) {
+                <section
+                  class="card stk okc"
+                  role="status"
+                  aria-live="polite"
+                  data-testid="check-in-success-card"
+                  aria-labelledby="check-in-success-heading"
+                >
+                  <div class="hrow">
+                    <h2 id="check-in-success-heading" class="title">Ingreso registrado</h2>
+                    <span class="badge" data-eligibility="inClass">En aula</span>
+                  </div>
+
+                  <div class="cbox">
+                    <p class="muted clbl">Código de asistencia</p>
+                    <p class="cval" data-testid="confirmed-attendance-code">
+                      {{ attendance.attendanceCode }}
+                    </p>
+                    <p class="m0 chlp">Entrega este código a la familia para el retiro.</p>
+                  </div>
+
+                  <dl class="dt">
+                    <div data-field="checkInTime">
+                      <dt>Hora de ingreso</dt>
+                      <dd>{{ confirmedCheckInTime() }}</dd>
+                    </div>
+                    <div data-field="deliveryContact">
+                      <dt>Entregado por</dt>
+                      <dd>{{ confirmedDeliveryContactName() }}</dd>
+                    </div>
+                  </dl>
+
+                  <div class="acts">
+                    <ion-button
+                      class="btn btn-primary"
+                      type="button"
+                      expand="block"
+                      (click)="onGoToControlDoor()"
+                    >
+                      Ir al Control de Puerta
+                    </ion-button>
+                    <ion-button
+                      class="btn bo"
+                      type="button"
+                      fill="outline"
+                      expand="block"
+                      (click)="onBackToSearch()"
+                    >
+                      Registrar otro ingreso
+                    </ion-button>
+                  </div>
+                </section>
+              }
+            } @else {
+              <section class="card stk" aria-labelledby="contacts-heading">
+                <div class="hrow">
+                  <h2 id="contacts-heading" class="title">Quién entrega al infante</h2>
+                  <span class="muted cnt">{{ childContacts().length }} / {{ maxContacts }}</span>
+                </div>
+
+                @if (blockedCheckInReason(); as reason) {
+                  <div
+                    class="banner warn sm"
+                    role="alert"
+                    aria-live="polite"
+                    data-testid="check-in-blocked-banner"
+                  >
+                    <p class="m0"><strong>Ingreso bloqueado:</strong> {{ reason }}</p>
+                    @if (selectedChildEligibility() === 'unknown') {
+                      <ion-button
+                        class="btn bo"
+                        type="button"
+                        fill="outline"
+                        (click)="onRetry()"
+                      >
+                        Reintentar
+                      </ion-button>
+                    }
+                  </div>
+                }
+
+                <div class="mrow" role="group" aria-label="Modo de contacto">
+                  <ion-button
+                    class="btn mb"
+                    type="button"
+                    [fill]="mode() === 'existing' ? 'solid' : 'outline'"
+                    [attr.aria-pressed]="mode() === 'existing'"
+                    [disabled]="isBusy()"
+                    (click)="onSelectExistingMode()"
+                  >
+                    Contacto existente
+                  </ion-button>
+                  <ion-button
+                    class="btn mb"
+                    type="button"
+                    data-testid="add-new-contact-btn"
+                    [fill]="mode() === 'new' ? 'solid' : 'outline'"
+                    [attr.aria-pressed]="mode() === 'new'"
+                    [disabled]="!canOpenNewContactMode()"
+                    (click)="onSelectNewMode()"
+                  >
+                    Agregar nuevo contacto
+                  </ion-button>
+                </div>
+
+                @if (isContactLimitReached()) {
+                  <p class="banner warn m0" role="status" data-testid="contact-limit-banner">
+                    Este infante ya alcanzó el límite de {{ maxContacts }} contactos autorizados.
+                    Selecciona uno de la lista para registrar el ingreso.
+                  </p>
+                }
+
+                @if (mode() === 'existing') {
+                  @if (childContacts().length === 0) {
+                    <div class="banner info sm" role="status">
+                      <p class="m0">
+                        Este infante aún no tiene contactos autorizados registrados. Agrega un nuevo
+                        contacto para registrar su ingreso.
+                      </p>
+                    </div>
+                  } @else {
+                    <div
+                      class="cl"
+                      role="radiogroup"
+                      aria-labelledby="contacts-heading"
+                      data-testid="existing-contacts-list"
+                    >
+                      @for (contact of childContacts(); track contact.id) {
+                        <label
+                          class="citem"
+                          [class.sel]="selectedContactId() === contact.id"
+                          [class.off]="!isEligibleForCheckIn() || isBusy()"
+                          [attr.data-contact-id]="contact.id"
+                        >
+                          <input
+                            class="rad"
+                            type="radio"
+                            name="deliveryContact"
+                            [value]="contact.id"
+                            [checked]="selectedContactId() === contact.id"
+                            [disabled]="!isEligibleForCheckIn() || isBusy()"
+                            (change)="onSelectContact(contact.id)"
+                          />
+                          <div class="hc sc">
+                            <span class="cn">{{ formatContactName(contact) }}</span>
+                            <span class="cm">
+                              <span class="rel">{{ contact.relationship.name }}</span>
+                              <span aria-hidden="true"> · </span>
+                              <span>Tel. {{ formatPhone(contact.phone) }}</span>
+                            </span>
+                          </div>
+                        </label>
+                      }
+                    </div>
+
+                    @if (isEligibleForCheckIn() && !hasValidSelectedContact()) {
+                      <p class="muted">
+                        Selecciona la persona que entrega al infante para continuar.
+                      </p>
+                    }
+                  }
+
+                  <ion-button
+                    class="btn btn-primary"
+                    type="button"
+                    expand="block"
+                    data-testid="confirm-check-in-btn"
+                    [disabled]="!canSubmitExistingCheckIn()"
+                    (click)="onConfirmCheckIn()"
+                  >
+                    @if (checkInStatus() === 'submitting') {
+                      <ion-spinner class="sp" name="crescent" aria-hidden="true" />
+                    }
+                    <span>Confirmar ingreso</span>
+                  </ion-button>
+                } @else {
+                  @if (createContactStatus() === 'checking') {
+                    <div
+                      class="banner warn irow"
+                      role="status"
+                      aria-live="polite"
+                      data-testid="create-contact-checking"
+                    >
+                      <ion-spinner class="sp" name="crescent" aria-hidden="true" />
+                      <span>Comprobando contactos actuales…</span>
+                    </div>
+                  }
+
+                  @if (createContactStatus() === 'error' && createContactError(); as message) {
+                    <div
+                      class="banner ebox"
+                      role="alert"
+                      aria-live="polite"
+                      data-testid="create-contact-error"
+                    >
+                      <p class="m0 err">{{ message }}</p>
+                    </div>
+                  }
+
+                  @if (createContactStatus() === 'uncertain') {
+                    <div
+                      class="banner warn sm"
+                      role="alert"
+                      aria-live="polite"
+                      data-testid="create-contact-uncertain"
+                    >
+                      <p class="m0">
+                        {{
+                          createContactError() ??
+                            'No se recibió confirmación del servidor. Revisa los contactos actuales antes de reintentar manualmente.'
+                        }}
+                      </p>
+
+                      @if (recoveryCheckFailed() && recoveryContacts().length > 0) {
+                        <p class="muted">
+                          No se pudo actualizar la lista; se muestran los últimos contactos
+                          cargados.
+                        </p>
+                      }
+
+                      @if (recoveryContacts().length === 0) {
+                        <p class="muted">
+                          No hay contactos registrados actualmente para este infante.
+                        </p>
+                      } @else {
+                        <div class="cl" data-testid="recovery-contacts-list">
+                          @for (contact of recoveryContacts(); track contact.id) {
+                            <div class="rit" [attr.data-recovery-contact-id]="contact.id">
+                              <div class="hc sc">
+                                <span class="cn">{{ formatContactName(contact) }}</span>
+                                <span class="cm">
+                                  <span class="rel">{{ contact.relationship.name }}</span>
+                                  <span aria-hidden="true"> · </span>
+                                  <span>Tel. {{ formatPhone(contact.phone) }}</span>
+                                </span>
+                              </div>
+                              <ion-button
+                                class="btn bo"
+                                type="button"
+                                fill="outline"
+                                size="small"
+                                [disabled]="!isEligibleForCheckIn() || isBusy()"
+                                (click)="onUseRecoveryContact(contact)"
+                              >
+                                Usar este contacto
+                              </ion-button>
+                            </div>
+                          }
+                        </div>
+                      }
+
+                      <div class="acts">
+                        <ion-button
+                          class="btn btn-primary"
+                          type="button"
+                          expand="block"
+                          data-testid="manual-retry-contact-btn"
+                          [disabled]="!isEligibleForCheckIn() || isBusy()"
+                          (click)="onRetryUncertainContact()"
+                        >
+                          Reintentar registro de contacto
+                        </ion-button>
+                        <ion-button
+                          class="btn bo"
+                          type="button"
+                          fill="outline"
+                          expand="block"
+                          data-testid="cancel-uncertain-contact-btn"
+                          [disabled]="isBusy()"
+                          (click)="onDismissUncertainContact()"
+                        >
+                          Cancelar
+                        </ion-button>
+                      </div>
+                    </div>
+                  }
+
+                  <form
+                    class="stk"
+                    [formGroup]="newContactForm"
+                    (ngSubmit)="onSubmitNewContact()"
+                    data-testid="new-contact-form"
+                    novalidate
+                  >
+                    <fieldset
+                      class="fs"
+                      [disabled]="isBusy() || !isEligibleForCheckIn()"
+                      [class.busy]="isBusy() || !isEligibleForCheckIn()"
+                    >
+                      <legend class="sr">Datos del nuevo contacto autorizado</legend>
+
+                      <div class="fg">
+                        <div class="fld">
+                          <ion-input
+                            class="in"
+                            label="Primer nombre *"
+                            labelPlacement="stacked"
+                            fill="outline"
+                            type="text"
+                            autocomplete="given-name"
+                            formControlName="firstName"
+                            [attr.aria-invalid]="hasControlError('firstName') ? 'true' : null"
+                            [attr.aria-describedby]="
+                              hasControlError('firstName') ? 'contact-first-name-err' : null
+                            "
+                          />
+                          @if (hasControlError('firstName')) {
+                            <p id="contact-first-name-err" class="err" role="alert">
+                              Ingresa el primer nombre del contacto.
+                            </p>
+                          }
+                        </div>
+
+                        <div class="fld">
+                          <ion-input
+                            class="in"
+                            label="Segundo nombre (opcional)"
+                            labelPlacement="stacked"
+                            fill="outline"
+                            type="text"
+                            autocomplete="additional-name"
+                            formControlName="middleName"
+                          />
+                        </div>
+
+                        <div class="fld">
+                          <ion-input
+                            class="in"
+                            label="Primer apellido *"
+                            labelPlacement="stacked"
+                            fill="outline"
+                            type="text"
+                            autocomplete="family-name"
+                            formControlName="lastName"
+                            [attr.aria-invalid]="hasControlError('lastName') ? 'true' : null"
+                            [attr.aria-describedby]="
+                              hasControlError('lastName') ? 'contact-last-name-err' : null
+                            "
+                          />
+                          @if (hasControlError('lastName')) {
+                            <p id="contact-last-name-err" class="err" role="alert">
+                              Ingresa el primer apellido del contacto.
+                            </p>
+                          }
+                        </div>
+
+                        <div class="fld">
+                          <ion-input
+                            class="in"
+                            label="Segundo apellido (opcional)"
+                            labelPlacement="stacked"
+                            fill="outline"
+                            type="text"
+                            formControlName="secondLastName"
+                          />
+                        </div>
+                      </div>
+
+                      <div class="fld">
+                        <ion-input
+                          class="in"
+                          label="Teléfono (opcional)"
+                          labelPlacement="stacked"
+                          fill="outline"
+                          type="tel"
+                          inputmode="tel"
+                          autocomplete="tel"
+                          formControlName="phone"
+                          placeholder="Ej. 6000-1234"
+                          [attr.aria-invalid]="hasControlError('phone') ? 'true' : null"
+                          [attr.aria-describedby]="
+                            hasControlError('phone') ? 'contact-phone-err' : null
+                          "
+                        />
+                        @if (hasControlError('phone')) {
+                          <p id="contact-phone-err" class="err" role="alert">
+                            Este teléfono ya está asociado a otro contacto de este infante.
+                          </p>
+                        }
+                      </div>
+
+                      <div class="fld">
+                        @switch (relationshipTypesStatus()) {
+                          @case ('loading') {
+                            <div class="irow muted" role="status">
+                              <ion-spinner class="sp" name="crescent" aria-hidden="true" />
+                              <span>Cargando parentescos…</span>
+                            </div>
+                          }
+                          @case ('error') {
+                            <div class="banner ebox sm" role="alert">
+                              <p class="m0 err">No se pudieron cargar los parentescos.</p>
+                              <ion-button
+                                class="btn bo"
+                                type="button"
+                                fill="outline"
+                                data-testid="retry-relationships-btn"
+                                (click)="onRetryRelationshipTypes()"
+                              >
+                                Reintentar
+                              </ion-button>
+                            </div>
+                          }
+                          @case ('offline') {
+                            <div class="banner ebox sm" role="alert">
+                              <p class="m0 err">Sin conexión. No se pudieron cargar los parentescos.</p>
+                              <ion-button
+                                class="btn bo"
+                                type="button"
+                                fill="outline"
+                                data-testid="retry-relationships-btn"
+                                (click)="onRetryRelationshipTypes()"
+                              >
+                                Reintentar
+                              </ion-button>
+                            </div>
+                          }
+                          @case ('ready') {
+                            @if (relationshipTypes().length === 0) {
+                              <div class="banner warn sm" role="status">
+                                <p class="m0">No hay parentescos disponibles en este momento.</p>
+                                <ion-button
+                                  class="btn bo"
+                                  type="button"
+                                  fill="outline"
+                                  data-testid="retry-relationships-btn"
+                                  (click)="onRetryRelationshipTypes()"
+                                >
+                                  Reintentar
+                                </ion-button>
+                              </div>
+                            } @else {
+                              <ion-select
+                                class="in"
+                                label="Parentesco *"
+                                labelPlacement="stacked"
+                                fill="outline"
+                                interface="popover"
+                                placeholder="Selecciona un parentesco"
+                                okText="Aceptar"
+                                cancelText="Cancelar"
+                                formControlName="relationshipTypeId"
+                                [attr.aria-invalid]="
+                                  hasControlError('relationshipTypeId') ? 'true' : null
+                                "
+                                [attr.aria-describedby]="
+                                  hasControlError('relationshipTypeId')
+                                    ? 'contact-relationship-err'
+                                    : null
+                                "
+                              >
+                                @for (type of relationshipTypes(); track type.id) {
+                                  <ion-select-option [value]="type.id">
+                                    {{ type.name }}
+                                  </ion-select-option>
+                                }
+                              </ion-select>
+                              @if (hasControlError('relationshipTypeId')) {
+                                <p id="contact-relationship-err" class="err" role="alert">
+                                  Selecciona el parentesco del contacto.
+                                </p>
+                              }
+                            }
+                          }
+                          @default {
+                            <p class="muted">Preparando lista de parentescos…</p>
+                          }
+                        }
+                      </div>
+                    </fieldset>
+
+                    @if (createContactStatus() !== 'uncertain') {
+                      <ion-button
+                        class="btn btn-primary"
+                        type="submit"
+                        expand="block"
+                        data-testid="submit-new-contact-btn"
+                        [disabled]="!canSubmitNewContact()"
+                      >
+                        @if (
+                          createContactStatus() === 'submitting' ||
+                          createContactStatus() === 'checking' ||
+                          checkInStatus() === 'submitting'
+                        ) {
+                          <ion-spinner class="sp" name="crescent" aria-hidden="true" />
+                        }
+                        <span>Guardar contacto y confirmar ingreso</span>
+                      </ion-button>
+                    }
+                  </form>
+                }
+              </section>
+            }
           }
         }
       }
