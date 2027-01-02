@@ -1,0 +1,108 @@
+<ion-content [fullscreen]="true" class="login-content">
+  <main class="login-shell">
+    <header class="brand-header">
+      <div class="brand-badge" aria-hidden="true">GV</div>
+      <h1 class="brand-title">Generación de Valientes</h1>
+    </header>
+
+    <ion-card class="login-card">
+      <ion-card-header class="login-card-header">
+        <ion-card-title class="login-title">Iniciar sesión</ion-card-title>
+        <ion-card-subtitle class="login-subtitle">
+          Ingresa para gestionar puerta, retiros y lista diaria
+        </ion-card-subtitle>
+      </ion-card-header>
+
+      <ion-card-content>
+        @if (errorMessage(); as message) {
+          <div
+            class="status-banner"
+            [class.status-banner-offline]="status() === 'offline'"
+            [class.status-banner-error]="status() === 'error'"
+            role="alert"
+            aria-live="assertive"
+          >
+            <p class="status-banner-text">{{ message }}</p>
+          </div>
+        }
+
+        <form class="login-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+          <div class="field-group">
+            <ion-input
+              class="login-input"
+              label="Correo"
+              labelPlacement="stacked"
+              fill="outline"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              enterkeyhint="next"
+              formControlName="email"
+              placeholder="educadora@centromisionerocristiano.com"
+              [attr.aria-invalid]="
+                form.controls.email.touched && form.controls.email.invalid ? 'true' : null
+              "
+              [attr.aria-describedby]="
+                form.controls.email.touched && form.controls.email.invalid
+                  ? 'login-email-error'
+                  : null
+              "
+            />
+            @if (form.controls.email.touched && form.controls.email.hasError('required')) {
+              <p id="login-email-error" class="field-error" role="alert" aria-live="polite">
+                Ingresa tu correo electrónico.
+              </p>
+            } @else if (form.controls.email.touched && form.controls.email.hasError('email')) {
+              <p id="login-email-error" class="field-error" role="alert" aria-live="polite">
+                Ingresa un correo electrónico válido.
+              </p>
+            }
+          </div>
+
+          <div class="field-group">
+            <ion-input
+              class="login-input"
+              label="Contraseña"
+              labelPlacement="stacked"
+              fill="outline"
+              type="password"
+              autocomplete="current-password"
+              enterkeyhint="done"
+              formControlName="password"
+              placeholder="Ingresa tu contraseña"
+              [attr.aria-invalid]="
+                form.controls.password.touched && form.controls.password.invalid ? 'true' : null
+              "
+              [attr.aria-describedby]="
+                form.controls.password.touched && form.controls.password.invalid
+                  ? 'login-password-error'
+                  : null
+              "
+            >
+              <ion-input-password-toggle slot="end" />
+            </ion-input>
+            @if (form.controls.password.touched && form.controls.password.hasError('required')) {
+              <p id="login-password-error" class="field-error" role="alert" aria-live="polite">
+                Ingresa tu contraseña.
+              </p>
+            }
+          </div>
+
+          <ion-button
+            class="login-submit"
+            type="submit"
+            expand="block"
+            [disabled]="isSubmitting()"
+          >
+            @if (isSubmitting()) {
+              <ion-spinner class="submit-spinner" name="crescent" aria-hidden="true" />
+            }
+            <span>Ingresar al panel</span>
+          </ion-button>
+        </form>
+
+        <p class="login-footer">¿Necesitas acceso? Solicítalo a la administración</p>
+      </ion-card-content>
+    </ion-card>
+  </main>
+</ion-content>

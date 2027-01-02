@@ -41,10 +41,15 @@ describe('authGuard', () => {
   });
 
   afterEach(() => {
-    expect(router.navigate).not.toHaveBeenCalled();
-    expect(router.navigateByUrl).not.toHaveBeenCalled();
-    TestBed.inject(HttpTestingController).verify();
-    jest.restoreAllMocks();
+    try {
+      expect(router.navigate).not.toHaveBeenCalled();
+      expect(router.navigateByUrl).not.toHaveBeenCalled();
+      TestBed.inject(HttpTestingController).verify();
+    } finally {
+      sessions.clear();
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+    }
   });
 
   it('allows activation when a session is present', () => {
@@ -54,6 +59,37 @@ describe('authGuard', () => {
   });
 
   it('returns a login UrlTree when there is no session', () => {
+    expectLoginTree(runGuard());
+  });
+
+  it('rejects a session exactly at the expiration boundary', () => {
+    const now = Date.now();
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(now);
+    sessions.start({ accessToken: 'synthetic', refreshToken: 'synthetic', expiresIn: 3600 });
+    expect(runGuard()).toBe(true);
+
+    clock.mockReturnValue(now + 3_599_999);
+    expect(runGuard()).toBe(true);
+
+    clock.mockReturnValue(now + 3_600_000);
+    expect(sessions.session()).not.toBeNull();
+    expectLoginTree(runGuard());
+    expect(sessions.session()).toBeNull();
+    expect(sessions.isAuthenticated()).toBe(false);
+  });
+
+  it('returns a login UrlTree after the expiration timer fires', () => {
+    jest.useFakeTimers();
+    sessions.start({ accessToken: 'synthetic', refreshToken: 'synthetic', expiresIn: 3600 });
+    expect(runGuard()).toBe(true);
+
+    jest.advanceTimersByTime(3_599_999);
+    expect(sessions.session()).not.toBeNull();
+    expect(runGuard()).toBe(true);
+
+    jest.advanceTimersByTime(1);
+    expect(sessions.session()).toBeNull();
+    expect(sessions.isAuthenticated()).toBe(false);
     expectLoginTree(runGuard());
   });
 

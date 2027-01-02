@@ -1,0 +1,170 @@
+<ion-header>
+  <ion-toolbar class="bar">
+    <ion-buttons slot="start">
+      <ion-button
+        class="back"
+        type="button"
+        fill="clear"
+        (click)="onBackToSearch()"
+        aria-label="Volver a buscar infante"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </ion-button>
+    </ion-buttons>
+    <div class="brand">
+      <div class="gv" aria-hidden="true">GV</div>
+      <div class="hcopy">
+        <h1 class="htitle">Generación de Valientes</h1>
+        <p class="hsub">Registro de asistencia · Paso 2 de 2</p>
+      </div>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <main class="shell">
+    @if (invalidChildId()) {
+      <section class="card stack" role="alert" aria-live="polite" aria-labelledby="invalid-id-title">
+        <h2 id="invalid-id-title" class="title">Identificador no válido</h2>
+        <p class="err">
+          El enlace del infante no tiene un identificador válido. Vuelve a buscar al infante para
+          continuar.
+        </p>
+        <ion-button
+          class="btn btn-primary"
+          type="button"
+          expand="block"
+          (click)="onBackToSearch()"
+        >
+          Volver a buscar infante
+        </ion-button>
+      </section>
+    } @else {
+      @switch (selectedChildStatus()) {
+        @case ('idle') {
+          <section class="card">
+            <p class="muted">Preparando los datos del infante…</p>
+          </section>
+        }
+        @case ('loading') {
+          <section class="card">
+            <app-request-state state="loading" />
+          </section>
+        }
+        @case ('error') {
+          <section class="card stack">
+            <app-request-state state="error" (retry)="onRetry()" />
+            @if (selectedChildError(); as message) {
+              <p class="err" role="alert" aria-live="polite">{{ message }}</p>
+            }
+          </section>
+        }
+        @case ('offline') {
+          <section class="card stack">
+            <app-request-state state="offline" (retry)="onRetry()" />
+            @if (selectedChildError(); as message) {
+              <p class="err" role="alert" aria-live="polite">{{ message }}</p>
+            }
+          </section>
+        }
+        @case ('notFound') {
+          <section
+            class="card stack"
+            role="alert"
+            aria-live="polite"
+            aria-labelledby="not-found-title"
+          >
+            <h2 id="not-found-title" class="title">Infante no encontrado</h2>
+            <p class="err">
+              {{ selectedChildError() ?? 'No se encontró el infante solicitado.' }}
+            </p>
+            <ion-button
+              class="btn btn-primary"
+              type="button"
+              expand="block"
+              (click)="onBackToSearch()"
+            >
+              Volver a buscar infante
+            </ion-button>
+          </section>
+        }
+        @case ('ready') {
+          @if (dailyLoadFailed()) {
+            <div class="banner warn" role="alert" aria-live="polite">
+              <p class="m0">
+                No se pudo verificar la asistencia de hoy. El estado mostrado podría no estar
+                actualizado.
+              </p>
+            </div>
+          }
+
+          @if (selectedChild()) {
+            <section
+              class="card stack"
+              data-testid="child-readonly-section"
+              aria-labelledby="child-data-heading"
+            >
+              <div class="head-row">
+                <h2 id="child-data-heading" class="title">Datos del infante</h2>
+                <span class="pill">Solo lectura</span>
+              </div>
+
+              <div class="summary">
+                <div class="avatar" aria-hidden="true">{{ childInitials() }}</div>
+                <div class="hcopy scopy">
+                  <p class="full-name">{{ childFullName() }}</p>
+                  <div class="chips">
+                    <span class="age">{{ childAge() }}</span>
+                    <span class="badge" [attr.data-eligibility]="selectedChildEligibility()">
+                      {{ childStatusLabel() }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <dl class="details">
+                <div class="drow" data-field="firstName">
+                  <dt>Primer nombre</dt>
+                  <dd>{{ childFirstName() }}</dd>
+                </div>
+                <div class="drow" data-field="middleName">
+                  <dt>Segundo nombre</dt>
+                  <dd>{{ childMiddleName() }}</dd>
+                </div>
+                <div class="drow" data-field="lastName">
+                  <dt>Primer apellido</dt>
+                  <dd>{{ childLastName() }}</dd>
+                </div>
+                <div class="drow" data-field="secondLastName">
+                  <dt>Segundo apellido</dt>
+                  <dd>{{ childSecondLastName() }}</dd>
+                </div>
+                <div class="drow" data-field="age">
+                  <dt>Edad</dt>
+                  <dd>{{ childAge() }}</dd>
+                </div>
+              </dl>
+
+              <p class="muted">
+                Los nombres del infante son de solo lectura y no pueden modificarse durante el
+                registro de asistencia.
+              </p>
+            </section>
+          }
+        }
+      }
+    }
+  </main>
+</ion-content>

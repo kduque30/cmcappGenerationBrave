@@ -1,0 +1,257 @@
+<ion-header>
+  <ion-toolbar class="bar">
+    <ion-buttons slot="start">
+      <ion-button
+        class="back"
+        type="button"
+        fill="clear"
+        (click)="onBack()"
+        aria-label="Volver al Control de Puerta"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </ion-button>
+    </ion-buttons>
+    <div class="brand">
+      <div class="gv" aria-hidden="true">GV</div>
+      <div class="hcopy">
+        <h1 class="htitle">Generación de Valientes</h1>
+        <p class="hsub">Registro de asistencia · Paso 1 de 2</p>
+      </div>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <main class="shell">
+    <section class="card stack" aria-labelledby="search-heading">
+      <div class="head-row">
+        <h2 id="search-heading" class="title">Buscar infante</h2>
+        <span class="pill">Ya inscrito</span>
+      </div>
+
+      <form class="stack" [formGroup]="searchForm" (ngSubmit)="onSearch()" novalidate>
+        <div class="field">
+          <ion-input
+            class="input"
+            label="Nombre o apellido"
+            labelPlacement="stacked"
+            fill="outline"
+            type="search"
+            inputmode="search"
+            enterkeyhint="search"
+            formControlName="search"
+            placeholder="Ej. Sofía Morales (mín. 3 letras)"
+            [attr.aria-invalid]="
+              searchForm.controls.search.touched && searchForm.controls.search.invalid
+                ? 'true'
+                : null
+            "
+            [attr.aria-describedby]="
+              searchForm.controls.search.touched && searchForm.controls.search.invalid
+                ? 'check-in-search-error'
+                : null
+            "
+          />
+          @if (searchForm.controls.search.touched && searchForm.controls.search.invalid) {
+            <p id="check-in-search-error" class="err" role="alert" aria-live="polite">
+              Escribe al menos 3 caracteres (sin contar tildes) para buscar.
+            </p>
+          }
+        </div>
+
+        <ion-button
+          class="btn btn-search"
+          type="submit"
+          expand="block"
+          [disabled]="searchStatus() === 'loading'"
+        >
+          Buscar
+        </ion-button>
+      </form>
+
+      @if (dailyLoadFailed()) {
+        <div class="banner warn" role="alert" aria-live="polite">
+          <p class="m0">
+            No se pudo verificar la asistencia de hoy. Vuelve a buscar para habilitar el ingreso.
+          </p>
+        </div>
+      }
+
+      <section class="stack" aria-label="Resultados de búsqueda">
+        @switch (searchStatus()) {
+          @case ('idle') {
+            <p class="muted">
+              Escribe al menos 3 caracteres para buscar un infante por nombre o apellido.
+            </p>
+          }
+          @case ('loading') {
+            <app-request-state state="loading" />
+          }
+          @case ('empty') {
+            <div class="stack">
+              <app-request-state state="empty" />
+              <p class="muted">No se encontraron infantes para «{{ searchQuery() }}».</p>
+              <ion-button
+                class="btn btn-primary"
+                type="button"
+                expand="block"
+                (click)="onGoToRegister()"
+              >
+                Registrar nuevo infante
+              </ion-button>
+            </div>
+          }
+          @case ('error') {
+            <app-request-state state="error" (retry)="onSearch()" />
+            @if (searchError(); as message) {
+              <p class="err" role="alert" aria-live="polite">{{ message }}</p>
+            }
+          }
+          @case ('offline') {
+            <app-request-state state="offline" (retry)="onSearch()" />
+            @if (searchError(); as message) {
+              <p class="err" role="alert" aria-live="polite">{{ message }}</p>
+            }
+          }
+          @case ('ready') {
+            @if (isHighConfidenceMatch()) {
+              <div class="banner ok" role="status" aria-live="polite">
+                <p class="btitle">Coincidencia encontrada</p>
+                <p class="m0">
+                  Verifica los datos del infante y continúa al paso 2 para registrar su ingreso.
+                </p>
+              </div>
+            } @else if (isDisambiguationNeeded()) {
+              <div class="banner warn" role="alert" aria-live="polite">
+                <p class="btitle">
+                  {{ total() }} infantes coinciden con «{{ searchQuery() }}». Verifica los
+                  apellidos, la edad o el responsable antes de elegir.
+                </p>
+              </div>
+            }
+
+            <p class="muted" aria-live="polite">
+              Mostrando {{ searchResults().length }} de {{ total() }} resultados
+            </p>
+
+            <div class="stack">
+              @for (entry of searchResults(); track entry.child.id) {
+                <article
+                  class="rcard"
+                  [class.hi]="isHighConfidenceMatch()"
+                  [attr.data-eligibility]="entry.eligibility"
+                  [attr.data-child-id]="entry.child.id"
+                >
+                  <div class="rtop">
+                    <div class="avatar" aria-hidden="true">{{ formatChildInitials(entry) }}</div>
+                    <div class="hcopy rhead">
+                      <h3 class="title">{{ formatChildName(entry) }}</h3>
+                      <div class="chips">
+                        <span class="age">{{ formatChildAge(entry) }}</span>
+                        <span class="badge" [attr.data-eligibility]="entry.eligibility">
+                          {{ formatEligibility(entry.eligibility) }}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <dl class="meta">
+                    <div class="mrow">
+                      <dt>Responsable</dt>
+                      <dd>
+                        <span>{{ formatPrimaryContactName(entry) }}</span>
+                        @if (formatPrimaryContactRelationship(entry); as relationship) {
+                          <span class="rel"> ({{ relationship }})</span>
+                        }
+                      </dd>
+                    </div>
+                    @if (hasPrimaryContactPhone(entry)) {
+                      <div class="mrow">
+                        <dt>Teléfono</dt>
+                        <dd>{{ formatPrimaryContactPhone(entry) }}</dd>
+                      </div>
+                    }
+                  </dl>
+
+                  @if (formatBlockedReason(entry.eligibility); as reason) {
+                    <p [id]="'blocked-reason-' + entry.child.id" class="blocked">{{ reason }}</p>
+                  }
+
+                  <ion-button
+                    class="btn btn-primary"
+                    type="button"
+                    expand="block"
+                    [disabled]="!canSelectChild(entry)"
+                    [attr.aria-describedby]="
+                      canSelectChild(entry) ? null : 'blocked-reason-' + entry.child.id
+                    "
+                    (click)="onSelectChild(entry)"
+                  >
+                    @switch (entry.eligibility) {
+                      @case ('pending') {
+                        Seleccionar
+                      }
+                      @case ('inClass') {
+                        Ya está en aula
+                      }
+                      @case ('checkedOut') {
+                        Ya fue retirado hoy
+                      }
+                      @default {
+                        Estado no verificado
+                      }
+                    }
+                  </ion-button>
+                </article>
+              }
+            </div>
+
+            @if (searchError(); as loadMoreError) {
+              <p class="err" role="alert" aria-live="polite">{{ loadMoreError }}</p>
+            }
+
+            @if (hasMore()) {
+              <ion-button
+                class="btn btn-outline"
+                type="button"
+                fill="outline"
+                expand="block"
+                [disabled]="loadingMore()"
+                (click)="onLoadMore()"
+              >
+                @if (loadingMore()) {
+                  <ion-spinner class="spin" name="crescent" aria-hidden="true" />
+                }
+                <span>Cargar más</span>
+              </ion-button>
+            }
+
+            <ion-button
+              class="btn btn-outline"
+              type="button"
+              fill="clear"
+              expand="block"
+              (click)="onGoToRegister()"
+            >
+              ¿No encuentras al infante? Dar de alta
+            </ion-button>
+          }
+        }
+      </section>
+    </section>
+
+    <p class="hint">En el siguiente paso confirmarás los datos y quién entrega al infante.</p>
+  </main>
+</ion-content>

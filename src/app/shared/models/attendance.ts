@@ -7,6 +7,7 @@ export interface DailyAttendanceEntry {
   inClass: boolean;
   createdAt: string;
   checkedOutAt: string | null;
+  pickupContactId: string | null;
 }
 
 export interface DailyAttendance {

@@ -70,6 +70,10 @@ de la app, tras verificar a la persona, y la salida se registra normalmente.
 - Q: ¿Un niño retirado puede volver a ingresar el mismo día? → A: No; un ingreso y una salida por
   día.
 
+### Session 2027-01-01
+
+- Q: ¿Cómo se obtiene la persona que retiró al niño al consultar la ficha de detalle o el historial del día? → A: La consulta diaria incluye la persona que retiró al niño cuando existe salida registrada (o vacío mientras sigue en aula), y la ficha muestra ese contacto en el historial del día.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Iniciar sesión (Priority: P1)
@@ -261,6 +265,7 @@ cambio de estado y de los totales.
   compartidos entre web y Android. El día de asistencia se calcula en la zona horaria de Panamá.
 - La sesión dura lo que indique el servicio (1 hora en el contrato) y, al no haber renovación,
   se vuelve a iniciar sesión.
-- El contrato ya permite enviar quién retira (`pickupContactId`, FR-012) y listar los
-  parentescos (`/relationship-types`, FR-009 y FR-010).
+- El contrato ya permite enviar quién retira (`pickupContactId`, FR-012), leerlo en la consulta
+  diaria (`/daily-attendance`, `pickupContactId` nullable) y listar los parentescos
+  (`/relationship-types`, FR-009 y FR-010).
 - La interfaz está en español.
